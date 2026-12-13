@@ -137,7 +137,7 @@ const API=`https://api.github.com/gists/${GIST_ID}`;
 
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
-const AVATARS=[['🍬','糖果'],['⭐','星星'],['🦌','小鹿'],['🎅','圣诞老人'],['🎁','礼物'],['🔔','铃铛'],['❄️','雪花'],['⛄','雪人'],['🕯️','蜡烛'],['🧦','圣诞袜'],['🌟','闪星'],['🍪','饼干'],['🎄','圣诞树'],['🐧','企鹅'],['🦉','猫头鹰'],['🐱','小猫'],['🐶','小狗']];
+const AVATARS=[['🍬','糖果'],['⭐','星星'],['🦌','小鹿'],['🎅','圣诞老人'],['🎁','礼物'],['🔔','铃铛'],['❄️','雪花'],['⛄','雪人'],['🕯️','蜡烛'],['🧦','圣诞袜'],['🌟','闪星'],['🍪','饼干'],['🎄','圣诞树'],['🐧','企鹅'],['🦉','猫头鹰'],['🐱','小猫'],['🐶','小狗'],['🐟️','小鱼']];
 const COLORS=[['红','#e03131'],['绿','#2f9e44'],['蓝','#1971c2'],['金','#f59f00'],['紫','#ae3ec9'],['青','#0ca678'],['橙','#e8590c'],['靛','#4c6ef5'],['粉','#e64980'],['黄绿','#94d82d'],['淡紫','#c19ee0'],['天蓝','#86ccff']];
 const colorOf=w=>COLORS.some(c=>c[1]===w.color)?w.color:'#e03131';
 const swatch=(c,cur,label)=>{const b=el('span','sw');b.style.background=c;if(c===cur)b.style.boxShadow='0 0 0 2px #ffd43b';b.title=label;return b};
@@ -330,24 +330,30 @@ function startPollForUpdate(expectedWishes){
         remoteWishes=remote;
         wishes=remote.map(w=>({...w}));
         renderTree();renderManage();updatePickUI();
-        $('refreshText').textContent='✅ 后台已保存（可进行修改）';
-        showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
-        setTimeout(()=>{hideRefreshBar();},1200);
         pollTimer=null;
+        setTimeout(()=>{
+          $('refreshText').textContent='✅ 后台已保存（可进行修改）';
+          showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
+          setTimeout(()=>{hideRefreshBar();},1200);
+        }, 2000);
       } else if(attempts >= MAX_ATTEMPTS){
-        $('refreshText').textContent='✅ 后台已保存（可进行修改）';
-        showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
-        setTimeout(()=>{hideRefreshBar();},1200);
         pollTimer=null;
+        setTimeout(()=>{
+          $('refreshText').textContent='✅ 后台已保存（可进行修改）';
+          showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
+          setTimeout(()=>{hideRefreshBar();},1200);
+        }, 2000);
       } else {
         pollTimer=setTimeout(poll, INTERVAL);
       }
     }).catch(()=>{
       if(attempts >= MAX_ATTEMPTS){
-        $('refreshText').textContent='✅ 后台已保存（可进行修改）';
-        showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
-        setTimeout(()=>{hideRefreshBar();},1200);
         pollTimer=null;
+        setTimeout(()=>{
+          $('refreshText').textContent='✅ 后台已保存（可进行修改）';
+          showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
+          setTimeout(()=>{hideRefreshBar();},1200);
+        }, 2000);
       } else {
         pollTimer=setTimeout(poll, INTERVAL);
       }
