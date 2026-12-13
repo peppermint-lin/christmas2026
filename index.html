@@ -1,645 +1,342 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🎄 2026 圣诞祝福树</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 圣诞祝福树</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Microsoft YaHei',Arial,sans-serif;background:linear-gradient(180deg,#0a1628,#0d2137 50%,#0a1628);min-height:100vh;padding:20px;color:#fff;overflow-x:hidden}
-.snow{position:fixed;inset:0;pointer-events:none;z-index:0}
-.flake{position:absolute;color:#fff;animation:fall linear infinite}
-@keyframes fall{0%{transform:translateY(-100px) rotate(0);opacity:.8}100%{transform:translateY(100vh) rotate(360deg);opacity:0}}
-.wrap{max-width:920px;margin:0 auto;position:relative;z-index:1}
-h1{text-align:center;font-size:28px;margin-bottom:10px;text-shadow:0 0 20px rgba(255,215,0,.5)}
-.card{background:rgba(255,255,255,.08);border-radius:12px;padding:16px;margin-bottom:16px;backdrop-filter:blur(5px)}
-.card h2{color:#ffd43b;font-size:15px;margin-bottom:12px}
-.status{text-align:center;padding:12px;border-radius:12px;margin-bottom:16px;background:rgba(255,255,255,.1)}
-.status.locked{border:1px solid #ff6b6b}.status.open{border:1px solid #51cf66}
-.cd{font-size:20px;font-weight:bold;color:#ffd43b;margin-top:6px}
-input,select{padding:10px;border:1px solid rgba(255,255,255,.3);border-radius:6px;background:rgba(255,255,255,.15);color:#fff;font-size:14px;outline:none}
-input::placeholder{color:rgba(255,255,255,.45)}
-input[type=text],input[type=password]{width:100%}
-input:focus,select:focus{border-color:#ffd43b}
-button{padding:10px 18px;border:none;border-radius:6px;color:#fff;cursor:pointer;font-size:14px;transition:.2s}
-button:hover{transform:translateY(-1px);filter:brightness(1.1)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.row>*{flex:1;min-width:110px}
-.row button{flex:0 0 auto}
-.tip{font-size:12px;color:rgba(255,255,255,.5);margin-top:8px;line-height:1.6}
-.err{color:#ff8787}
-.ok{color:#69db7c}
-.tree{display:flex;flex-direction:column;align-items:center;margin-bottom:20px}
-.star{font-size:44px;cursor:pointer;animation:glow 2s ease-in-out infinite alternate}
-@keyframes glow{from{text-shadow:0 0 6px #ffd43b;transform:scale(1)}to{text-shadow:0 0 22px #ffd43b;transform:scale(1.1)}}
-.branch{display:flex;gap:8px;justify-content:center;margin:4px 0}
-.ball{width:58px;height:58px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;border:3px solid rgba(255,255,255,.35);box-shadow:0 4px 10px rgba(0,0,0,.35),inset -6px -8px 12px rgba(0,0,0,.3),inset 6px 6px 10px rgba(255,255,255,.35);transition:.25s;overflow:hidden}
-.ball:hover{transform:scale(1.12);z-index:3}
-.ball .cap{position:absolute;top:-2px;left:50%;transform:translateX(-50%);width:14px;height:8px;background:#c9a227;border-radius:3px 3px 0 0}
-.ball .ava{font-size:20px;line-height:1}
-.ball .nick{font-size:10px;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.8);margin-top:2px}
-.ball.empty{border:2px dashed rgba(255,255,255,.22);background:rgba(255,255,255,.05);box-shadow:none;color:rgba(255,255,255,.35);font-size:11px}
-.ball.empty:hover{border-color:#ffd43b;color:#ffd43b}
-.ball.target{animation:pulse 1s infinite}
-@keyframes pulse{0%,100%{box-shadow:0 0 6px #ffd43b}50%{box-shadow:0 0 22px #ffd43b}}
-.trunk{width:36px;height:46px;background:linear-gradient(90deg,#8b5a2b,#a0522d,#8b5a2b);border-radius:4px 4px 0 0;margin-top:8px}
-.base{width:90px;height:14px;background:linear-gradient(90deg,#654321,#8b5a2b);border-radius:4px}
-.pickTitle{font-size:12px;color:rgba(255,255,255,.55);margin:12px 0 6px}
-.picker{display:flex;gap:8px;flex-wrap:wrap}
-.swatch{width:30px;height:30px;border-radius:50%;cursor:pointer;border:3px solid transparent;flex:0 0 auto;padding:0;position:relative;
-  box-shadow:inset -3px -4px 6px rgba(0,0,0,.35),inset 3px 3px 5px rgba(255,255,255,.4);transition:.18s}
-.swatch:hover{transform:scale(1.15)}
-.swatch.on{border-color:#ffd43b;box-shadow:0 0 0 2px rgba(255,212,59,.35),0 0 14px rgba(255,212,59,.6);transform:scale(1.12)}
-.avaPick{display:flex;gap:8px;flex-wrap:wrap}
-.avaPick button{flex:0 0 auto;width:38px;height:38px;padding:0;font-size:21px;line-height:1;background:rgba(255,255,255,.1);
-  border:2px solid transparent;border-radius:10px;transition:.18s;display:flex;align-items:center;justify-content:center}
-.avaPick button:hover{background:rgba(255,255,255,.2);transform:translateY(-2px)}
-.avaPick button.on{border-color:#ffd43b;background:rgba(255,212,59,.22);box-shadow:0 0 12px rgba(255,212,59,.45);transform:translateY(-2px)}
-.prevBar{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);font-size:13px}
-.prevBar .pBall{width:42px;height:42px;border-radius:50%;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  border:3px solid rgba(255,255,255,.35);box-shadow:inset -5px -6px 9px rgba(0,0,0,.3),inset 4px 4px 8px rgba(255,255,255,.35)}
-.prevBar .pBall .ava{font-size:17px;line-height:1}
-.prevBar small{color:rgba(255,255,255,.55)}
-.moveBar{display:none;text-align:center;padding:10px;margin-bottom:14px;background:rgba(255,212,59,.18);border:1px solid #ffd43b;border-radius:8px;color:#ffd43b}
-.moveBar.on{display:block}
-.mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:center;justify-content:center}
-.mask.on{display:flex}
-.modal{background:linear-gradient(135deg,#1a3a5c,#0d2137);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:22px;max-width:420px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,.5)}
-.modal h3{color:#ffd43b;margin-bottom:14px;font-size:17px}
-.modal .msg{background:rgba(255,255,255,.1);padding:12px;border-radius:8px;margin:10px 0;line-height:1.6;word-break:break-all}
-.mbtns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
-.mbtns button{flex:1;min-width:90px}
-.bRed{background:#e03131}.bBlue{background:#1c7ed6}.bGray{background:rgba(255,255,255,.2)}.bGreen{background:#37b24d}
-.mine{padding:10px;background:rgba(255,255,255,.05);border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
-.mine small{color:rgba(255,255,255,.45)}
-.mine .acts{display:flex;gap:6px}
-.mine .acts button{padding:6px 12px;font-size:12px}
-.load{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;align-items:center;justify-content:center}
-.load.on{display:flex}
-.sp{width:38px;height:38px;border:4px solid #f3f3f3;border-top-color:#e03131;border-radius:50%;animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media(max-width:600px){.ball{width:48px;height:48px}.ball .ava{font-size:17px}.row>*{min-width:100%}}
+:root{--gold:#ffd43b;--red:#e03131;--blue:#1c7ed6;--green:#37b24d;--panel:rgba(255,255,255,.08)}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;color:#fff;background:radial-gradient(circle at 50% 15%,#173b63,#07101e 70%);min-height:100vh;padding:24px 16px 40px}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0}.flake{position:absolute;top:-20px;opacity:.7;animation:fall linear infinite}@keyframes fall{to{transform:translateY(105vh);opacity:0}}
+.wrap{max-width:900px;margin:auto;position:relative;z-index:1}h1{text-align:center;margin:0 0 6px;font-size:clamp(26px,5vw,42px)}.sub{text-align:center;color:#a9c7e8;margin-bottom:22px}
+.card{background:var(--panel);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:18px;margin-bottom:16px;backdrop-filter:blur(6px)}
+.card h2{font-size:16px;margin:0 0 10px;color:var(--gold)}
+label{display:block;font-size:13px;color:#b8cde3;margin:8px 0 4px}.hint{font-size:12px;color:#9fb6d0;margin-top:6px}
+input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:10px 12px;border:1px solid rgba(255,255,255,.25);border-radius:10px;color:#fff;background:rgba(255,255,255,.1);outline:none}input:focus,select:focus,textarea:focus{border-color:#ffd43b}textarea{min-height:64px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}button{border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:700;color:#fff;background:#2b78e4;transition:.2s}button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:not-allowed}.btn-red{background:var(--red)}.btn-green{background:var(--green)}.btn-gray{background:#526274}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.msg{margin:10px 0 0;padding:10px;border-radius:10px;background:rgba(255,212,59,.14);color:#ffe89b;font-size:13px}.msg.err{background:rgba(224,49,49,.18);color:#ffc9c9}.msg.ok{background:rgba(55,178,77,.18);color:#c7f3ce}
+.tree{display:flex;flex-direction:column;align-items:center;padding:10px 0 6px}.layer{display:flex;gap:10px;justify-content:center;margin:6px 0}.ball{width:64px;height:64px;border-radius:50%;border:2px dashed rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#dce8f4;display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;font-size:11px;cursor:pointer;position:relative;transition:.15s}.ball:hover{transform:scale(1.06)}.ball.filled{border-style:solid}.ball.selected{border-color:#ffd43b;box-shadow:0 0 0 3px rgba(255,212,59,.25),0 0 20px rgba(255,212,59,.35)}.ball.moving{cursor:crosshair}.ball .num{font-size:10px;color:#a9c7e8}.ball .ava{font-size:22px;line-height:1}.ball .nm{font-size:10px;max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ball .blur{filter:blur(4px)}.star{font-size:42px;color:gold;text-shadow:0 0 18px gold}.trunk{width:34px;height:45px;background:linear-gradient(#8b5a2b,#5c3517);border-radius:6px 6px 0 0}.pot{width:76px;height:18px;background:#6b3d20;border-radius:3px 3px 12px 12px}
+.palette{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chip{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:10px;font-size:20px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff}.chip .sw{width:18px;height:18px;margin:0}.chip.on{border-color:#ffd43b;box-shadow:0 0 0 2px rgba(255,212,59,.35)}
+.legend{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#a9c7e8}.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:3px}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.68);display:none;place-items:center;padding:18px;z-index:20}.mask.on{display:grid}.dialog{width:min(440px,100%);background:#10243b;border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:22px}.dialog h3{margin:0 0 10px;color:#ffd43b}.dialog p{margin:8px 0;line-height:1.6}.dialog .quote{background:rgba(255,255,255,.1);padding:12px;border-radius:10px;white-space:pre-wrap}.busy{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.55);z-index:30}.busy.on{display:grid}.spin{width:38px;height:38px;border:4px solid #ccc;border-top-color:var(--red);border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.manage{border-top:1px dashed rgba(255,255,255,.18);padding-top:12px;margin-top:12px}.item{display:flex;gap:10px;align-items:center;padding:9px;border-radius:10px;background:rgba(255,255,255,.06);margin-top:8px}.item .gi{font-size:22px}.item .tx{flex:1;min-width:0}.item .tx b{display:block}.item .tx small{color:#9fb6d0}.item .tx div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.empty{color:#9fb6d0;font-size:13px;margin:6px 0 0}
+@media(max-width:560px){.ball{width:54px;height:54px}.ball .ava{font-size:18px}.row,.row3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="snow" id="snow"></div>
-<div class="wrap">
-  <h1>🎄 2026 圣诞祝福树 🎄</h1>
+<main class="wrap">
+  <h1>🎄 2026 圣诞祝福树</h1>
+  <p class="sub">选一个空位，挂上昵称、祝福和专属头像</p>
 
-  <div class="status locked" id="status">
-    <div id="statusText">正在校准时间…</div>
-    <div class="cd" id="cd">--:--:--</div>
-  </div>
+  <section class="card">
+    <h2>① 共用访问码（大家填同一个）</h2>
+    <input id="token" type="password" autocomplete="off" placeholder="粘贴同一个 GitHub Token（只需 gist 权限）">
+    <div class="actions"><button id="saveToken">记住访问码</button><button id="clearToken" class="btn-gray">清除本机记录</button></div>
+    <p class="hint">访问码只保存在这台设备的浏览器里，不会写进公开祝福数据。没有访问码也能看树，只是不能挂、改、撤。</p>
+    <p class="msg" id="tokenMsg" hidden></p>
+  </section>
 
-  <div class="card">
-    <h2>🔑 GitHub Token（挂祝福 / 删除 / 换位置都需要，只是看看不用填）</h2>
+  <section class="card">
+    <h2>② 先选空位，再写祝福</h2>
+    <div class="tree" id="tree"></div>
+    <div class="legend">共 21 个位置：第 1 至 6 层分别是 1、2、3、4、5、6 颗，左上到右下依次编号。</div>
+    <p class="msg err" id="pickMsg" hidden></p>
+  </section>
+
+  <section class="card">
+    <h2>③ 已选位置：<span id="pickLabel">还没选</span></h2>
     <div class="row">
-      <input type="password" id="tokenInput" placeholder="粘贴 GitHub Token（classic，只需勾 gist）">
-      <button class="bBlue" onclick="setToken()">保存</button>
-      <button class="bGray" onclick="clearToken()">清除</button>
+      <div><label>昵称</label><input id="name" maxlength="10" placeholder="最多 10 字"></div>
+      <div><label>删除验证码（8 位数字）</label><input id="code" inputmode="numeric" maxlength="8" placeholder="例如 12345678"></div>
     </div>
-    <p class="tip" id="tokenState"></p>
-  </div>
+    <label>选头像</label>
+    <div class="palette" id="avatarPalette"></div>
+    <label>选球颜色</label>
+    <div class="palette" id="colorPalette"></div>
+    <input id="avatar" type="hidden" value="🍬">
+    <input id="color" type="hidden" value="#e03131">
+    <label>祝福内容（最多 100 字）</label>
+    <textarea id="text" maxlength="100" placeholder="把想说的话留在这棵树上（最多 100 字）"></textarea>
+    <p class="hint">昵称：圣诞树上只显示前 2 字，点开后显示全称。验证码请自己记住，之后改内容、换位置、撤下都要用它。</p>
+    <div class="actions"><button id="hang" class="btn-red">🎀 挂到树上</button><button id="cancelPick" class="btn-gray">取消选择</button></div>
+  </section>
 
-  <div class="card">
-    <h2>🎁 挂上你的祝福</h2>
+  <section class="card">
+    <h2>④ 管理我挂的球</h2>
     <div class="row">
-      <input type="text" id="fNick" placeholder="昵称（会上树，别人能看到）" maxlength="10">
-      <input type="text" id="fMsg" placeholder="祝福内容（零点后才揭晓，最多 100 字）" maxlength="100">
-      <input type="text" id="fCode" placeholder="8位数字验证码" maxlength="8">
+      <div><label>昵称</label><input id="mName" placeholder="填挂球时用的昵称"></div>
+      <div><label>删除验证码</label><input id="mCode" inputmode="numeric" maxlength="8" placeholder="8 位数字"></div>
     </div>
-    <p class="tip">验证码用来<b>删除</b>和<b>换位置</b>，请自己记牢，丢了就改不了啦。</p>
-    <div class="pickTitle">① 选球的颜色（点一下）</div>
-    <div class="picker" id="colorPicker"></div>
-    <div class="pickTitle">② 选个头像（点一下）</div>
-    <div class="avaPick" id="avaPicker"></div>
-    <div class="prevBar">
-      <div class="pBall" id="prevBall"><div class="ava" id="prevAva">🎁</div></div>
-      <div>树上长这样 <small id="prevText">礼物 · 红</small></div>
-    </div>
-    <div style="margin-top:14px"><button class="bRed" style="width:100%" onclick="addWish()">🎀 挂到树上</button></div>
-  </div>
+    <div class="actions"><button id="verify">验证并管理</button></div>
+    <div id="manage"></div>
+    <p class="hint">列表只显示这个昵称挂的球，同一昵称挂过的一起管理。零点到后，点树上的球可以直接看内容。</p>
+  </section>
 
-  <div class="moveBar" id="moveBar">🔀 搬家模式：点一个<b>空位</b>把球挪过去（会问你要验证码）　<button class="bGray" style="padding:4px 12px" onclick="cancelMove()">取消</button></div>
+  <p class="msg" id="globalMsg" hidden></p>
+  <p class="hint">数据存在你自己的 GitHub Gist 里，所有人共用同一个文件。</p>
+</main>
 
-  <div class="tree">
-    <div class="star" onclick="pokeStar()">⭐</div>
-    <div id="treeBox"></div>
-    <div class="trunk"></div>
-    <div class="base"></div>
-  </div>
-
-  <div class="card">
-    <h2>🛠 管理我挂的祝福</h2>
-    <div class="row" style="margin-bottom:10px">
-      <input type="text" id="admNick" placeholder="你的昵称">
-      <input type="text" id="admCode" placeholder="你的8位验证码" maxlength="8">
-      <button class="bGreen" onclick="showMyWishes()">查找我的球</button>
-    </div>
-    <div id="myList"><p class="tip">输入昵称 + 验证码，就能改内容、换颜色头像、换位置或撤下。</p></div>
-  </div>
-</div>
-
-<div class="mask" id="mask"><div class="modal"><h3 id="mTitle"></h3><div id="mBody"></div></div></div>
-<div class="load" id="load"><div class="sp"></div></div>
+<div class="mask" id="mask" role="dialog" aria-modal="true"><div class="dialog" id="dialog"></div></div>
+<div class="busy" id="busy"><div class="spin"></div></div>
 
 <script>
-/* ========== 配置 ========== */
-const GIST_ID = 'e795d1cd02bb6e7037eb69a650ac8aa2';
-const GITHUB_USER = 'peppermint-lin';   // ← 如果你的 GitHub 用户名不是这个，改这里
-const GIST_FILE = 'wishes.json';
-const OPEN_TIME = new Date(2026, 11, 24, 0, 0, 0).getTime(); // 本地时间 12-24 00:00
-const ROWS = [1, 2, 3, 4, 5, 6];
-const TOTAL = ROWS.reduce((a, b) => a + b, 0); // 21
-const COLORS = ['#e03131','#f59f00','#fcc419','#2f9e44','#0ca678','#1971c2','#4c6ef5','#ae3ec9','#e64980','#7048e8'];
-const AVATARS = ['🍬','⭐','🦌','🎅','🎁','🔔','❄️','⛄','🕯️','🧦','🌟','🍪','🎄','🐧','🦉'];
-const AVATAR_NAMES = ['糖果','星星','小鹿','圣诞老人','礼物','铃铛','雪花','雪人','蜡烛','袜子','闪星','曲奇','圣诞树','企鹅','猫头鹰'];
-const COLOR_NAMES = ['红','橙','黄','绿','青','蓝','靛','紫','粉','深紫'];
-const MAXMSG = 100;   // 祝福内容上限
+/* build 20261213h-picker-fixed */
+const GIST_ID='e795d1cd02bb6e7037eb69a650ac8aa2';
+const GITHUB_USER='peppermint-lin'; // 不是你的用户名就改掉
+const FILE='wishes.json';
+const UNLOCK_AT=new Date('2026-12-24T00:00:00').getTime();
+const LAYERS=[1,2,3,4,5,6];
+const TOTAL=LAYERS.reduce((a,b)=>a+b,0);
+const RAW=`https://gist.githubusercontent.com/${GITHUB_USER}/${GIST_ID}/raw/${FILE}?t=`;
+const API=`https://api.github.com/gists/${GIST_ID}`;
 
-const RAW_URL = `https://gist.githubusercontent.com/${GITHUB_USER}/${GIST_ID}/raw/${GIST_FILE}?t=`;
-const API_URL = `https://api.github.com/gists/${GIST_ID}`;
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
+const AVATARS=[['🍬','糖果'],['⭐','星星'],['🦌','小鹿'],['🎅','圣诞老人'],['🎁','礼物'],['🔔','铃铛'],['❄️','雪花'],['⛄','雪人'],['🕯️','蜡烛'],['🧦','圣诞袜'],['🌟','闪星'],['🍪','饼干'],['🎄','圣诞树'],['🐧','企鹅'],['🦉','猫头鹰']];
+const COLORS=[['红','#e03131'],['绿','#2f9e44'],['蓝','#1971c2'],['金','#f59f00'],['紫','#ae3ec9'],['青','#0ca678'],['橙','#e8590c'],['靛','#4c6ef5'],['粉','#e64980'],['黄绿','#94d82d']];
+const colorOf=w=>COLORS.some(c=>c[1]===w.color)?w.color:'#e03131';
+const swatch=(c,cur,label)=>{const b=el('span','sw');b.style.background=c;if(c===cur)b.style.boxShadow='0 0 0 2px #ffd43b';b.title=label;return b};
+const avatarName=a=>{const hit=AVATARS.find(x=>x[0]===a);return hit?`${hit[0]} ${hit[1]}`:(a||'🎄')};
+const normAvatar=v=>{v=clean(v);if(!v)return'🎄';const hit=AVATARS.find(x=>x[0]===v||x[1]===v);if(hit)return hit[0];return[...v][0]||'🎄'};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const first2=s=>[...String(s??'')].slice(0,2).join('');
+const clean=s=>String(s??'').trim();
+const codeOk=c=>/^\d{8}$/.test(clean(c));
+const slotOf=p=>Number.isInteger(p)&&p>=0&&p<TOTAL?p:null;
+const displayNo=p=>{const s=slotOf(p);return s===null?'?':String(s+1)};
+const layerOf=p=>{const s=slotOf(p);if(s===null)return 0;let a=0;for(let i=0;i<LAYERS.length;i++){a+=LAYERS[i];if(s<a)return i+1}return LAYERS.length};
+const at=p=>wishes.find(w=>w&&slotOf(w.position)===p)||null;
+const byName=n=>{n=clean(n).toLowerCase();return wishes.find(w=>w&&clean(w.name).toLowerCase()===n)||null};
+const unlocked=()=>Date.now()>=UNLOCK_AT;
 
-/* ========== 状态 ========== */
-let wishes = [];          // {nickname, message, code, color, avatar, position, at}
-let token = localStorage.getItem('xmasToken') || '';
-let pickColor = COLORS[0];
-let pickAva = AVATARS[0];
-let movingFrom = -1;      // 正在搬家的球下标，-1 表示没在搬
-let me = null;            // 当前通过验证的 {nick, code}
+let token=localStorage.getItem('xmas:token')||'';
+let wishes=[],selected=null,moving=null,auth=null,remoteWishes=null,lastError='',busyCount=0;
 
-const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const isOpen = () => Date.now() >= OPEN_TIME;
-const pad = n => String(n).padStart(2, '0');
+function setMsg(id,text,kind=''){const m=$(id);if(!text){m.hidden=true;m.textContent='';m.className='msg';return}m.hidden=false;m.textContent=text;m.className='msg'+(kind?' '+kind:'')}
+function setGlobal(text,kind=''){setMsg('globalMsg',text,kind)}
+function setPick(text,kind=''){setMsg('pickMsg',text,kind)}
+function notify(text,kind=''){setGlobal(text,kind)}
+function busy(on){busyCount=Math.max(0,busyCount+(on?1:-1));$('busy').classList.toggle('on',busyCount>0)}
+function closeDialog(){$('mask').classList.remove('on');$('dialog').innerHTML=''}
+function openDialog(title,bodyBuilder){const d=$('dialog');d.innerHTML='';d.appendChild(el('h3',null,title));bodyBuilder(d);$('mask').classList.add('on');return d}
 
-function toast(msg, keep) {
-  const t = $('mTitle'), b = $('mBody');
-  t.textContent = keep === 'ok' ? '✅ 搞定' : (keep === 'err' ? '😥 不行哦' : '提示');
-  b.innerHTML = `<p>${msg}</p><div class="mbtns"><button class="bGray" onclick="closeModal()">知道了</button></div>`;
-  $('mask').classList.add('on');
-}
-function closeModal() { $('mask').classList.remove('on'); }
-function showLoad(s) { $('load').classList.toggle('on', s); }
-
-/* ========== 飘雪 ========== */
-(function snow() {
-  const c = $('snow');
-  for (let i = 0; i < 28; i++) {
-    const f = document.createElement('div');
-    f.className = 'flake';
-    f.textContent = '❄';
-    f.style.left = Math.random() * 100 + '%';
-    f.style.fontSize = 10 + Math.random() * 12 + 'px';
-    f.style.animationDuration = 6 + Math.random() * 8 + 's';
-    f.style.animationDelay = Math.random() * 10 + 's';
-    c.appendChild(f);
-  }
-})();
-
-/* ========== 时间 ========== */
-function tick() {
-  const open = isOpen();
-  $('status').className = 'status ' + (open ? 'open' : 'locked');
-  if (open) {
-    $('statusText').textContent = '🎅 平安夜快乐！树上的祝福全部揭晓，点球看看大家写了啥';
-    $('cd').textContent = 'MERRY CHRISTMAS';
-  } else {
-    const d = Math.max(0, OPEN_TIME - Date.now());
-    const day = Math.floor(d / 86400000), h = Math.floor(d % 86400000 / 3600000);
-    $('statusText').textContent = '🔒 还没到点：昵称都能看，祝福内容要等零点';
-    $('cd').textContent = `距离揭晓还有 ${day} 天 ${pad(h)}:${pad(Math.floor(d % 3600000 / 60000))}:${pad(Math.floor(d % 60000 / 1000))}`;
-  }
+function renderPalettes(pickedAvatar,pickedColor){
+  const av=$('avatarPalette'),co=$('colorPalette');av.innerHTML='';co.innerHTML='';
+  AVATARS.forEach(([a,label])=>{const b=el('button','chip'+(a===pickedAvatar?' on':''),null);b.textContent=a;b.type='button';b.title=label;b.onclick=()=>{$('avatar').value=a;renderPalettes(a,$('color').value);renderTree()};av.appendChild(b)});
+  COLORS.forEach(([label,c])=>{const b=el('button','chip'+(c===pickedColor?' on':''));b.type='button';b.appendChild(swatch(c,pickedColor,label));b.style.borderRadius='50%';b.title=label;b.onclick=()=>{$('color').value=c;renderPalettes($('avatar').value,c);renderTree()};co.appendChild(b)});
 }
 
-/* ========== 选择器 ========== */
-/* 生成一个颜色 + 头像选择器，返回 {get}。root 为空则只建表单区那一个 */
-function makePicker(cp, ap, curColor, curAva, onChange) {
-  let c = curColor, a = curAva;
-  if (cp) {
-    cp.innerHTML = '';
-    COLORS.forEach((col, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'swatch' + (col === c ? ' on' : '');
-      b.style.background = col;
-      b.title = COLOR_NAMES[i];
-      b.setAttribute('aria-label', COLOR_NAMES[i]);
-      b.onclick = () => {
-        c = col;
-        cp.querySelectorAll('.swatch').forEach(x => x.classList.remove('on'));
-        b.classList.add('on');
-        if (onChange) onChange(c, a);
-      };
-      cp.appendChild(b);
-    });
-  }
-  if (ap) {
-    ap.innerHTML = '';
-    AVATARS.forEach((av, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = av;
-      b.title = AVATAR_NAMES[i];
-      b.setAttribute('aria-label', AVATAR_NAMES[i]);
-      if (av === a) b.classList.add('on');
-      b.onclick = () => {
-        a = av;
-        ap.querySelectorAll('button').forEach(x => x.classList.remove('on'));
-        b.classList.add('on');
-        if (onChange) onChange(c, a);
-      };
-      ap.appendChild(b);
-    });
-  }
-  return { get: () => ({ color: c, avatar: a }) };
+function selectSlot(p){const s=slotOf(p);if(s===null)return;if(moving)return;selected=at(s)?null:s;renderTree();updatePickUI()}
+function updatePickUI(){
+  $('pickLabel').textContent=selected===null?'还没选':`第 ${displayNo(selected)} 号位（第 ${layerOf(selected)} 层）`;
+  $('hang').disabled=selected===null;
+  if(selected!==null)setPick('');
 }
+function clearPick(){selected=null;renderTree();updatePickUI()}
 
-/* 表单区的选择器 + 实时预览 */
-function paintPreview() {
-  const color = pickColor, avatar = pickAva;
-  const ball = $('prevBall');
-  if (!ball) return;
-  ball.style.background = 'radial-gradient(circle at 32% 28%, #ffffff88, ' + color + ' 55%, ' + color + 'cc)';
-  $('prevAva').textContent = avatar;
-  const cn = COLOR_NAMES[COLORS.indexOf(color)] || '';
-  const an = AVATAR_NAMES[AVATARS.indexOf(avatar)] || '';
-  $('prevText').textContent = an + ' · ' + cn;
-}
-
-(function buildPickers() {
-  makePicker($('colorPicker'), $('avaPicker'), pickColor, pickAva, (c, a) => {
-    pickColor = c; pickAva = a; paintPreview();
+function renderTree(){
+  const t=$('tree');t.innerHTML='';let p=0;
+  LAYERS.forEach(n=>{
+    const row=el('div','layer');
+    for(let j=0;j<n;j++,p++){
+      const w=at(p),b=el('div','ball'+(w?' filled':'')+(selected===p?' selected':'')+(moving&&!w?' moving':''));
+      b.dataset.slot=String(p);
+      b.appendChild(el('span','num',`${p+1} 号`));
+      if(w){b.style.background=colorOf(w)+(selected===p?'':'99');b.style.borderColor=colorOf(w);b.appendChild(el('span','ava',w.avatar||'🎄'));b.appendChild(el('span','nm',first2(w.name)))}
+      else b.appendChild(el('span','nm','空位'));
+      row.appendChild(b);
+    }
+    t.appendChild(row);
   });
-  paintPreview();
-})();
-
-/* ========== Token ========== */
-function setToken() {
-  const t = $('tokenInput').value.trim();
-  if (!t) return toast('先粘贴 Token 再点保存');
-  token = t;
-  localStorage.setItem('xmasToken', t);
-  renderTokenState();
-  toast('Token 已存到你浏览器本地，别人拿不到', 'ok');
-}
-function clearToken() {
-  token = '';
-  localStorage.removeItem('xmasToken');
-  $('tokenInput').value = '';
-  me = null;
-  renderTokenState();
-  renderAll();
-}
-function hasToken() { return !!token; }
-function renderTokenState() {
-  $('tokenState').innerHTML = hasToken()
-    ? '<span class="ok">已保存，可以挂祝福和管理自己的球（Token 不会写进 Gist）</span>'
-    : '<span class="err">未设置，现在只能看树</span>';
+  t.appendChild(el('div','star','⭐'));t.appendChild(el('div','trunk'));t.appendChild(el('div','pot'));
 }
 
-/* ========== 读写 Gist ========== */
-function normalize(list) {
-  if (!Array.isArray(list)) return [];
-  return list.filter(w => w && typeof w === 'object' && w.nickname)
-    .map((w, i) => ({
-      nickname: String(w.nickname).slice(0, 10),
-      message:  String(w.message || '').slice(0, MAXMSG),
-      code:     String(w.code || ''),
-      color:    COLORS.includes(w.color) ? w.color : COLORS[i % COLORS.length],
-      avatar:   AVATARS.includes(w.avatar) ? w.avatar : '🎁',
-      position: Number.isInteger(w.position) ? w.position : i,
-      at:       String(w.at || '')
-    }));
+function manageRow(w){
+  const r=el('div','item');r.appendChild(swatch(colorOf(w),colorOf(w),'球颜色'));const gi=el('span','gi',w.avatar||'🎄');r.appendChild(gi);
+  const tx=el('div','tx');tx.appendChild(el('b',null,`第 ${displayNo(w.position)} 号位`));tx.appendChild(el('div',null,esc(w.text)));tx.appendChild(el('small',null,'昵称 '+esc(w.name)));r.appendChild(tx);
+  const box=el('div','actions');
+  const e=el('button','btn-green','改内容');e.onclick=()=>startEdit(w);box.appendChild(e);
+  const m=el('button','','换位置');m.onclick=()=>startMove(w);box.appendChild(m);
+  const d=el('button','btn-red','撤下');d.onclick=()=>askRemove(w);box.appendChild(d);
+  r.appendChild(box);return r;
+}
+function renderManage(){
+  const box=$('manage');box.innerHTML='';
+  if(!auth){box.appendChild(el('p','empty','验证后显示你的球'));return}
+  const mine=wishes.filter(w=>w.name===auth.name&&w.code===auth.code).sort((a,b)=>a.position-b.position);
+  if(!mine.length){box.appendChild(el('p','empty','这个昵称目前没有挂球'));return}
+  const t=el('p','empty',`“${esc(auth.name)}”共挂了 ${mine.length} 颗`);box.appendChild(t);
+  mine.forEach(w=>box.appendChild(manageRow(w)));
 }
 
-async function loadWishes(silent) {
-  try {
-    const res = await fetch(RAW_URL + Date.now(), { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    wishes = normalize(await res.json());
-    return true;
-  } catch (e) {
-    if (!silent) $('statusText').innerHTML = '<span class="err">读取失败：检查 Gist 是否公开、GITHUB_USER 是否等于你的用户名</span>';
-    return false;
-  }
+function canWrite(){if(!clean(token)){notify('请先填写共用访问码','err');return false}return true}
+function parseWishes(data){
+  let list=Array.isArray(data)?data:(data&&Array.isArray(data.wishes)?data.wishes:[]);
+  list=list.map(w=>{
+    const p=slotOf(w&&w.position);if(p===null||!w||typeof w.name!=='string'||typeof w.text!=='string'||!w.text.trim())return null;
+    const hexRaw=clean(w.color);const hex=/^#[0-9a-fA-F]{6}$/.test(hexRaw)?hexRaw:'#'+hexRaw.replace(/[^0-9a-fA-F]/g,'').slice(0,6).padEnd(6,'0');
+    return{name:clean(w.name).slice(0,10),text:clean(w.text).slice(0,30),code:clean(w.code).slice(0,8),avatar:normAvatar(w.avatar),color:colorOf({color:hex}),position:p};
+  }).filter(Boolean);
+  const seen=new Set(),out=[];
+  list.forEach(w=>{if(!seen.has(w.position)){seen.add(w.position);out.push(w)}});
+  return out;
+}
+function localSnapshot(){return wishes.map(w=>({name:w.name,text:w.text,code:w.code,avatar:w.avatar,color:w.color,position:w.position}))}
+function mergeWishes(local,remote){
+  const byPos=new Map();remote.forEach(w=>byPos.set(w.position,w));
+  local.forEach(w=>{const r=byPos.get(w.position);if(!r)byPos.set(w.position,w);else if(r.name===w.name&&r.code===w.code)byPos.set(w.position,w)});
+  return[...byPos.values()].sort((a,b)=>a.position-b.position);
+}
+async function readRemote(){
+  const r=await fetch(RAW+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('读取失败（HTTP '+r.status+'）');
+  return parseWishes(await r.json());
+}
+async function reload(silent){
+  try{remoteWishes=await readRemote();wishes=remoteWishes.map(w=>({...w}));lastError='';renderTree();renderManage();updatePickUI();if(!silent)notify('已载入最新祝福','ok')}
+  catch(e){lastError=e.message||'读取失败';if(!wishes.length){renderTree();renderManage();updatePickUI()}notify(lastError+'；先保留本机已有内容','err')}
+}
+async function commit(mutate,okText){
+  if(!canWrite())return false;
+  const snapshot=localSnapshot();mutate();
+  try{
+    busy(true);
+    const remote=await readRemote().catch(()=>null);
+    if(remote){wishes=mergeWishes(snapshot,remote);mutate()}
+    const body={files:{}};body.files[FILE]={content:JSON.stringify(wishes,null,2)};
+    const r=await fetch(API,{method:'PATCH',headers:{Authorization:'token '+clean(token),Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok){let d='';try{d=await r.text()}catch{}throw new Error(d||('写入失败 HTTP '+r.status))}
+    remoteWishes=await readRemote().catch(()=>wishes);wishes=remoteWishes;lastError='';notify(okText||'已保存','ok');return true;
+  }catch(e){
+    wishes=snapshot.map(w=>({...w}));notify('没有保存成功，页面已回到操作前：'+e.message,'err');return false;
+  }finally{busy(false);renderTree();renderManage();updatePickUI()}
 }
 
-// 写入前重新读一次，别人同时挂的球不会被冲掉
-async function saveWishes() {
-  if (!hasToken()) { toast('请先保存 GitHub Token'); return false; }
-  showLoad(true);
-  try {
-    let remote = wishes;
-    try {
-      const r = await fetch(RAW_URL + Date.now(), { cache: 'no-store' });
-      if (r.ok) remote = normalize(await r.json());
-    } catch (e) {}
+function clearForm(){$('name').value='';$('code').value='';$('text').value='';$('avatar').value='🍬';$('color').value='#e03131';renderPalettes('🍬','#e03131')}
 
-    const byPos = new Map();
-    remote.forEach(w => byPos.set(w.position, w));
-    wishes.forEach(w => byPos.set(w.position, w));   // 本地改动覆盖同一位置
-    let merged = [...byPos.values()].sort((a, b) => a.position - b.position);
-    if (merged.length > TOTAL) {                      // 万一超了，多余的丢掉并提示
-      const dropped = merged.length - TOTAL;
-      merged = merged.slice(0, TOTAL);
-      toast(`树上只有 ${TOTAL} 个位置，有 ${dropped} 颗没放上去`, 'err');
-    }
-
-    const res = await fetch(API_URL, {
-      method: 'PATCH',
-      headers: {
-        'Authorization': 'token ' + token,
-        'Content-Type': 'application/json',
-        'Accept': 'application/vnd.github.v3+json'
-      },
-      body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(merged, null, 2) } } })
-    });
-    if (!res.ok) {
-      const txt = await res.text();
-      if (res.status === 401) toast('Token 无效，重新生成一个再试');
-      else if (res.status === 403) toast('Token 没勾 gist 权限，或这个 Token 无权改该 Gist');
-      else if (res.status === 404) toast('找不到这个 Gist，检查 GIST_ID 和用户名');
-      else toast('保存失败 ' + res.status + '：' + txt.slice(0, 200), 'err');
-      return false;
-    }
-    wishes = merged;
-    return true;
-  } catch (e) {
-    toast('网络异常：' + e.message, 'err');
-    return false;
-  } finally {
-    showLoad(false);
-  }
+async function hang(){
+  if(selected===null){setPick('先点一颗虚线空位，选中后这里会显示它的编号','err');return}
+  const p=selected,name=clean($('name').value),text=clean($('text').value),code=clean($('code').value);
+  if(!name){notify('请填昵称','err');return}
+  if(!text){notify('请填祝福内容','err');return}
+  if(!codeOk(code)){notify('删除验证码要是 8 位数字','err');return}
+  const conflict=byName(name);if(conflict){notify(`“${name}”已经挂在第 ${displayNo(conflict.position)} 号位，请填写验证码后在下方修改内容、换位置或撤下`,'err');return}
+  if(at(p)){setPick('这个位置刚被别人挂上了，请另选一个空位','err');reload(true);return}
+  const avatar=normAvatar($('avatar').value),color=clean($('color').value)||'#e03131';
+  await commit(()=>{wishes.push({name,text,code,avatar,color,position:p})},`已挂到第 ${displayNo(p)} 号位`);
+  clearForm();clearPick();
 }
 
-/* ========== 渲染树 ========== */
-function renderTree() {
-  const box = $('treeBox');
-  box.innerHTML = '';
-  let pos = 0;
-  ROWS.forEach(size => {
-    const row = document.createElement('div');
-    row.className = 'branch';
-    for (let i = 0; i < size; i++) {
-      const w = wishes.find(x => x.position === pos);
-      const el = document.createElement('div');
-      if (w) {
-        el.className = 'ball';
-        el.style.background = `radial-gradient(circle at 32% 28%, #ffffff88, ${w.color} 55%, ${w.color}cc)`;
-        el.innerHTML = `<div class="cap"></div><div class="ava">${w.avatar}</div><div class="nick">${esc(w.nickname)}</div>`;
-        el.title = w.nickname;
-        el.onclick = () => clickBall(w);
-      } else {
-        el.className = 'ball empty' + (movingFrom >= 0 ? ' target' : '');
-        el.textContent = movingFrom >= 0 ? '放这' : '空位';
-        el.onclick = () => dropHere(pos);
-      }
-      row.appendChild(el);
-      pos++;
-    }
-    box.appendChild(row);
+function startEdit(w){
+  if(!auth||auth.name!==w.name||auth.code!==w.code){notify('请先在下面填写昵称和验证码','err');return}
+  openDialog('改内容',d=>{
+    const n=el('input');n.value=w.name;n.maxLength=10;
+    let av=w.avatar||'🍬',co=colorOf(w);
+    const t=el('textarea');t.value=w.text;t.maxLength=30;
+    const avPal=el('div','palette');AVATARS.forEach(([icon,label])=>{const b=el('button','chip'+(icon===av?' on':''),icon);b.type='button';b.title=label;b.onclick=()=>{av=icon;preview.textContent=avatarName(av);[...avPal.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};avPal.appendChild(b)});
+    const coPal=el('div','palette');COLORS.forEach(([label,c])=>{const b=el('button','chip'+(c===co?' on':''));b.type='button';b.style.borderRadius='50%';b.appendChild(swatch(c,co,label));b.onclick=()=>{co=c;preview.textContent='球颜色';preview.appendChild(swatch(co,co,label));[...coPal.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};coPal.appendChild(b)});
+    d.appendChild(el('label',null,'昵称（树上只显示前 2 字）'));d.appendChild(n);
+    d.appendChild(el('label',null,'头像'));d.appendChild(avPal);
+    d.appendChild(el('label',null,'球颜色'));d.appendChild(coPal);
+    const preview=el('div','item');preview.appendChild(el('span','gi',av));preview.appendChild(swatch(co,co,'球颜色'));preview.appendChild(el('span',null,'预览'));d.appendChild(preview);
+    d.appendChild(el('label',null,'祝福内容'));d.appendChild(t);
+    const b=el('div','actions');const ok=el('button','btn-green','保存修改'),cancel=el('button','btn-gray','取消');b.appendChild(ok);b.appendChild(cancel);d.appendChild(b);
+    const close=()=>closeDialog();cancel.onclick=close;
+    ok.onclick=async()=>{
+      const nn=clean(n.value);if(!nn){notify('昵称不能为空','err');return}
+      const other=byName(nn);if(other&&other.position!==w.position){notify(`“${nn}”已经挂在第 ${displayNo(other.position)} 号位`,'err');return}
+      const tt=clean(t.value);if(!tt){notify('祝福内容不能为空','err');return}
+      close();
+      if(await commit(()=>{const cur=at(w.position);if(!cur||cur.name!==w.name||cur.code!==w.code){throw new Error('验证码或昵称不匹配，未修改')}cur.name=nn;cur.text=tt;cur.avatar=av;cur.color=co},'已修改'))auth={name:nn,code:w.code};
+    };
+  });
+}
+function startMove(w){
+  if(!auth||auth.name!==w.name||auth.code!==w.code){notify('请先在下面填写昵称和验证码','err');return}
+  moving={position:w.position,name:w.name,code:w.code};clearPick();renderTree();renderManage();
+  notify(`换位置：现在点一个新的空位，把第 ${displayNo(w.position)} 号位（“${w.name}”）挪过去。点原位置或取消都不动。`,'');
+}
+function cancelMove(){moving=null;renderTree();renderManage();notify('已取消换位置','')}
+function askRemove(w){
+  if(!auth||auth.name!==w.name||auth.code!==w.code){notify('请先在下面填写昵称和验证码','err');return}
+  openDialog('撤下祝福',d=>{
+    d.appendChild(el('p',null,`确认把第 ${displayNo(w.position)} 号位“${esc(w.name)}”的祝福撤下吗？`));
+    d.appendChild(el('p','empty','撤下后这条祝福会从树上消失。'));
+    const b=el('div','actions');const ok=el('button','btn-red','确认撤下'),cancel=el('button','btn-gray','再想想');b.appendChild(ok);b.appendChild(cancel);d.appendChild(b);
+    cancel.onclick=closeDialog;
+    ok.onclick=async()=>{closeDialog();if(!('code' in auth)||auth.code!==w.code){return}const p=w.position;if(await commit(()=>{const cur=at(p);if(!cur||cur.name!==auth.name||cur.code!==auth.code){throw new Error('验证码不匹配，未撤下')}wishes=wishes.filter(x=>x.position!==p)},`第 ${displayNo(p)} 号位已撤下`))renderManage()};
   });
 }
 
-/* ========== 点球 ========== */
-function clickBall(w) {
-  if (movingFrom >= 0) return;
-  if (isOpen()) {
-    $('mTitle').textContent = `${w.avatar} ${esc(w.nickname)} 的祝福`;
-    $('mBody').innerHTML = `<div class="msg">${esc(w.message)}</div>
-      <div class="mbtns">
-        <button class="bGray" onclick="closeModal()">关闭</button>
-        <button class="bBlue" onclick="askAuth('move',${w.position})">🔀 换位置</button>
-        <button class="bRed" onclick="askAuth('del',${w.position})">🗑 删除</button>
-      </div>`;
-  } else {
-    // 没到点：能看到昵称，内容不给看
-    const d = Math.max(0, OPEN_TIME - Date.now());
-    const day = Math.floor(d / 86400000), h = Math.floor(d % 86400000 / 3600000);
-    $('mTitle').textContent = `${w.avatar} ${esc(w.nickname)} 的球`;
-    $('mBody').innerHTML = `
-      <p>这颗球是 <b>${esc(w.nickname)}</b> 挂的，头像和昵称现在就能看。</p>
-      <div class="msg" style="filter:blur(5px);user-select:none">祝大家圣诞快乐万事如意平平安安🎄</div>
-      <p class="err">🔒 祝福内容要等平安夜零点才揭晓，现在偷看不了～</p>
-      <p>还要等 <b>${day} 天 ${pad(h)}:${pad(Math.floor(d % 3600000 / 60000))}:${pad(Math.floor(d % 60000 / 1000))}</b></p>
-      <p class="tip">想挂祝福 / 管自己的球，点下面的按钮验证身份就行，不用等。</p>
-      <div class="mbtns">
-        <button class="bGray" onclick="closeModal()">好的，等得起</button>
-        <button class="bBlue" onclick="askAuth('move',${w.position})">🔀 换位置</button>
-        <button class="bRed" onclick="askAuth('del',${w.position})">🗑 删除</button>
-      </div>`;
-  }
-  $('mask').classList.add('on');
-}
-function pokeStar() {
-  if (isOpen()) return toast('⭐ 平安夜快乐！');
-  toast('🌟 星星说：再等等，零点一到全树点亮');
+function openBall(p){
+  const s=slotOf(p);if(s===null||moving)return;
+  const w=at(s);if(!w)return;
+  if(selected!==null&&selected!==s)clearPick();
+  openDialog('🌲 树上祝福',d=>{
+    const head=el('p',null,`第 ${displayNo(s)} 号位 · 昵称：`);head.appendChild(el('b',null,esc(w.name)));d.appendChild(head);
+    const avLine=el('p',null,'头像：'+avatarName(w.avatar));d.appendChild(avLine);
+    if(unlocked()){d.appendChild(el('div','quote',w.text))}
+    else{const q=el('div','quote blur','内容还没到揭晓时间');d.appendChild(q);d.appendChild(el('p','msg','⏳ 还没到揭晓时间，零点后才能查看内容。目前能看到昵称和头像。'))}
+    const b=el('div','actions');const c=el('button','btn-gray','关闭');b.appendChild(c);
+    if(unlocked()&&auth&&auth.name===w.name&&auth.code===w.code){
+      const e=el('button','btn-green','改内容');e.onclick=()=>{closeDialog();startEdit(at(s))};b.appendChild(e);
+      const m=el('button','','换位置');m.onclick=()=>{closeDialog();startMove(at(s))};b.appendChild(m);
+      const r=el('button','btn-red','撤下');r.onclick=()=>{closeDialog();askRemove(at(s))};b.appendChild(r);
+    }
+    d.appendChild(b);c.onclick=closeDialog;
+  });
 }
 
-/* ========== 身份验证：昵称 + 8位验证码 ========== */
-function authForm(action, pos, tip) {
-  const w = wishes.find(x => x.position === pos);
-  if (!w) return toast('这颗球已经不在了，先刷新', 'err');
-  const label = action === 'del' ? '删除' : (action === 'move' ? '换位置' : '修改');
-  $('mTitle').textContent = `🔐 ${label}：验证身份`;
-  $('mBody').innerHTML = `
-    <p>这颗球挂的时候填的是 <b>${esc(w.nickname)}</b>，${tip || ''}</p>
-    <input type="text" id="aNick" placeholder="昵称" value="${me ? esc(me.nick) : ''}">
-    <input type="text" id="aCode" placeholder="8位数字验证码" maxlength="8" value="${me ? esc(me.code) : ''}">
-    <p class="tip err" id="aErr"></p>
-    <div class="mbtns">
-      <button class="bGray" onclick="closeModal()">取消</button>
-      <button class="bGreen" onclick="doAuth('${action}',${pos})">确认</button>
-    </div>`;
-  $('mask').classList.add('on');
-}
-
-function checkAuth(nick, code, w) {
-  if (!nick || !code) return '昵称和验证码都要填';
-  if (!/^\d{8}$/.test(code)) return '验证码是 8 位数字';
-  if (nick !== w.nickname) return '昵称和这颗球对不上';
-  if (code !== w.code) return '验证码不对，再想想？';
-  return '';
-}
-
-function askAuth(action, pos) {
-  if (!hasToken()) return toast('先保存 GitHub Token 才能改动树上的球');
-  authForm(action, pos);
-}
-
-function doAuth(action, pos) {
-  const w = wishes.find(x => x.position === pos);
-  if (!w) return toast('这颗球已经不在了，先刷新', 'err');
-  const nick = $('aNick').value.trim();
-  const code = $('aCode').value.trim();
-  const err = checkAuth(nick, code, w);
-  if (err) { $('aErr').textContent = '❌ ' + err; return; }
-  me = { nick, code };
-  if (action === 'del') confirmDel(pos);
-  else if (action === 'move') beginMove(pos);
-  else openEditor(pos);
-}
-
-/* ========== 删除 ========== */
-function confirmDel(pos) {
-  const w = wishes.find(x => x.position === pos);
-  $('mTitle').textContent = '🗑 确认撤下';
-  $('mBody').innerHTML = `
-    <p>要撤下 <b>${esc(w.nickname)}</b> 的这颗球吗？</p>
-    <div class="msg">${esc(w.message)}</div>
-    <p class="tip">撤下后空位可以让给别人，内容也找不回来了。</p>
-    <div class="mbtns">
-      <button class="bGray" onclick="closeModal()">手滑了</button>
-      <button class="bRed" onclick="execDel(${pos})">确认撤下</button>
-    </div>`;
-}
-async function execDel(pos) {
-  wishes = wishes.filter(x => x.position !== pos);
-  const ok = await saveWishes();
-  if (ok) { closeModal(); cancelMove(); renderAll(); toast('已撤下，空位让给别人啦', 'ok'); }
-  else { await loadWishes(true); renderAll(); }
-}
-
-/* ========== 换位置 ========== */
-function beginMove(pos) {
-  movingFrom = pos;
-  $('moveBar').classList.add('on');
-  closeModal();
-  renderTree();
-  toast('搬家模式：点闪烁的空位，把球放过去', 'ok');
-}
-function cancelMove() {
-  movingFrom = -1;
-  $('moveBar').classList.remove('on');
-  renderTree();
-}
-async function dropHere(to) {
-  if (movingFrom < 0) return;
-  const w = wishes.find(x => x.position === movingFrom);
-  if (!w) { cancelMove(); return; }
-  if (!me || me.nick !== w.nickname) { authForm('move2', movingFrom, '换位置也要验证哦'); return; }
-  if (wishes.some(x => x.position === to)) { toast('那儿已经有球了，换个空位', 'err'); return; }
-  const from = w.position;
-  w.position = to;
-  if (wishes.some(x => x.position === from && x !== w)) { w.position = from; toast('那儿刚被别人占了，位置没变', 'err'); }
-  movingFrom = -1;
-  $('moveBar').classList.remove('on');
-  const ok = await saveWishes();
-  if (!ok) { w.position = from; await loadWishes(true); }
-  renderAll();
-  if (ok) toast('挪好啦 🎄', 'ok');
-}
-
-/* ========== 改内容 / 颜色 / 头像 ========== */
-function openEditor(pos) {
-  const w = wishes.find(x => x.position === pos);
-  $('mTitle').textContent = '✨ 修改我的球';
-  $('mBody').innerHTML = `
-    <p><b>${esc(w.nickname)}</b>　第 ${pos + 1} 号位</p>
-    <input type="text" id="eMsg" maxlength="100" placeholder="祝福内容（最多 100 字）" value="${esc(w.message)}">
-    <div class="pickTitle">换个颜色</div>
-    <div class="picker" id="eColor"></div>
-    <div class="pickTitle">换个头像</div>
-    <div class="avaPick" id="eAva"></div>
-    <div class="mbtns">
-      <button class="bGray" onclick="closeModal()">取消</button>
-      <button class="bGreen" onclick="execEdit(${pos})">保存</button>
-    </div>`;
-  const cur = makePicker($('eColor'), $('eAva'), w.color, w.avatar);
-  $('mBody')._c = () => cur.get().color;
-  $('mBody')._a = () => cur.get().avatar;
-  $('mask').classList.add('on');
-}
-async function execEdit(pos) {
-  const w = wishes.find(x => x.position === pos);
-  const msg = $('eMsg').value.trim();
-  if (!msg) return toast('祝福内容不能为空');
-  w.message = msg;
-  w.color = $('mBody')._c();
-  w.avatar = $('mBody')._a();
-  const ok = await saveWishes();
-  if (ok) { closeModal(); renderAll(); toast('改好啦 ✨', 'ok'); }
-  else { await loadWishes(true); renderAll(); }
-}
-
-/* ========== 我挂的球 ========== */
-function showMyWishes() {
-  if (!hasToken()) return toast('先保存 GitHub Token');
-  const nick = $('admNick').value.trim();
-  const code = $('admCode').value.trim();
-  if (!nick || !/^\d{8}$/.test(code)) return toast('填昵称和 8 位数字验证码');
-  const mine = wishes.filter(w => w.nickname === nick && w.code === code);
-  me = { nick, code };
-  const box = $('myList');
-  if (!mine.length) {
-    box.innerHTML = '<p class="tip err">没找到：昵称或验证码不对，或者这颗球已经被撤下了。</p>';
+function handleTreeTap(p){
+  const s=slotOf(p);if(s===null)return;
+  if(moving){
+    if(s===moving.position){cancelMove();return}
+    if(at(s)){notify('那个位置已经有球了，请选虚线空位','err');return}
+    const m=moving;openDialog('确认换位置',d=>{
+      d.appendChild(el('p',null,`把第 ${displayNo(m.position)} 号位（“${esc(m.name)}”）挪到第 ${displayNo(s)} 号位？`));
+      const b=el('div','actions');const ok=el('button','btn-green','确认挪过去'),cancel=el('button','btn-gray','取消');b.appendChild(ok);b.appendChild(cancel);d.appendChild(b);
+      cancel.onclick=()=>{closeDialog();cancelMove()};
+      ok.onclick=async()=>{closeDialog();if(await commit(()=>{const cur=at(m.position);if(!cur||cur.name!==m.name||cur.code!==m.code){throw new Error('验证码不匹配，未换位置')}cur.position=s},`已换到第 ${displayNo(s)} 号位`))cancelMove()};
+    });
     return;
   }
-  box.innerHTML = mine.map(w => `
-    <div class="mine">
-      <div><b>${w.avatar} ${esc(w.nickname)}</b>　第 ${w.position + 1} 号位<br>
-      <small>${isOpen() ? esc(w.message) : '🔒 ' + esc(w.message.slice(0, 4)) + '****（零点揭晓）'}</small></div>
-      <div class="acts">
-        <button class="bBlue" onclick="openEditor(${w.position})">改内容/样式</button>
-        <button class="bBlue" onclick="beginMove(${w.position})">换位置</button>
-        <button class="bRed" onclick="confirmDel(${w.position})">撤下</button>
-      </div>
-    </div>`).join('');
+  if(at(s)){openBall(s);return}
+  selectSlot(s);
 }
 
-/* ========== 挂祝福 ========== */
-async function addWish() {
-  if (!hasToken()) return toast('先保存 GitHub Token 才能挂祝福');
-  const nickname = $('fNick').value.trim();
-  const message = $('fMsg').value.trim();
-  const code = $('fCode').value.trim();
-  if (!nickname || !message || !code) return toast('昵称、祝福、验证码都要填');
-  if (!/^\d{8}$/.test(code)) return toast('验证码必须是 8 位数字');
-  if (!/^\d{8}$/.test(code) || /\D/.test(code)) return toast('验证码只能是数字，刚好 8 位');
-
-  const ok = await loadWishes(true);   // 先拿最新的，避免占别人的位
-  if (!ok) return toast('连不上 Gist，先别挂，刷新试试', 'err');
-  if (wishes.some(w => w.nickname === nickname)) return toast('这个昵称已经在树上了，换一个或去下面「管理我的球」', 'err');
-  const free = [];
-  for (let i = 0; i < TOTAL; i++) if (!wishes.some(w => w.position === i)) free.push(i);
-  if (!free.length) return toast('21 个位置全满了，明年再来吧 🎄');
-
-  wishes.push({ nickname, message, code, color: pickColor, avatar: pickAva,
-                position: free[Math.floor(Math.random() * free.length)], at: new Date().toISOString() });
-  me = { nick: nickname, code };
-  const saved = await saveWishes();
-  if (!saved) { await loadWishes(true); renderAll(); return; }
-  $('fNick').value = ''; $('fMsg').value = ''; $('fCode').value = '';
-  renderAll();
-  toast(isOpen() ? '挂好啦，已经亮在树上 ✨' : '挂好啦！零点大家一起看你写的 🎁', 'ok');
+function initSnow(){
+  const box=$('snow');for(let i=0;i<24;i++){const f=el('div','flake','❄');f.style.left=Math.random()*100+'vw';f.style.fontSize=(10+Math.random()*12)+'px';f.style.animationDuration=(8+Math.random()*10)+'s';f.style.animationDelay=(-Math.random()*15)+'s';box.appendChild(f)}
 }
 
-/* ========== 总渲染 ========== */
-function renderAll() { renderTree(); renderTokenState(); }
-$('mask').addEventListener('click', e => { if (e.target === $('mask')) closeModal(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+$('saveToken').onclick=()=>{const t=clean($('token').value);if(!t){setMsg('tokenMsg','请先粘贴访问码','err');return}token=t;localStorage.setItem('xmas:token',t);setMsg('tokenMsg','已记住，下次打开不用重填','ok');setGlobal('')};
+$('clearToken').onclick=()=>{token='';localStorage.removeItem('xmas:token');$('token').value='';setMsg('tokenMsg','已清除本机记录','')};
+$('hang').onclick=hang;
+$('cancelPick').onclick=clearPick;
+$('verify').onclick=()=>{
+  const n=clean($('mName').value),c=clean($('mCode').value);
+  if(!n||!codeOk(c)){notify('昵称和 8 位验证码都填对后再验证','err');return}
+  const w=byName(n);
+  if(!w){auth={name:n,code:c};renderManage();notify(`“${n}”目前没有挂球，验证信息已记住`,'ok');return}
+  if(w.code!==c){auth=null;renderManage();notify('验证码不对，不能管理“'+n+'”的球','err');return}
+  auth={name:w.name,code:w.code};renderManage();notify(`已验证“${w.name}”，可以改、换、撤了`,'ok');
+};
+$('tree').addEventListener('click',e=>{
+  const b=e.target.closest('.ball');
+  if(!b||!$('tree').contains(b))return;
+  const p=Number(b.dataset.slot);
+  handleTreeTap(slotOf(p));
+});
+$('mask').addEventListener('click',e=>{if(e.target===$('mask')){if(moving)cancelMove();closeDialog()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(moving)cancelMove();closeDialog()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!remoteWishes||remoteWishes.length<wishes.length))reload(true)});
+setInterval(()=>{if(!document.hidden)reload(true)},120000);
 
-/* ========== 启动 ========== */
-(async function init() {
-  renderAll();
-  tick();
-  setInterval(tick, 1000);
-  $('tokenInput').value = token;
-  if (token) $('tokenState').innerHTML = '<span class="ok">Token 已读取，正在检查…</span>';
-  await loadWishes();
-  renderAll();
-  setInterval(async () => {
-    if (document.hidden || movingFrom >= 0) return;
-    if (await loadWishes(true)) renderTree();
-  }, 60000);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) loadWishes(true).then(r => { if (r) renderTree(); });
-  });
-  // 跨零点自动点亮
-  const wait = OPEN_TIME - Date.now();
-  if (wait > 0 && wait < 3600000) setTimeout(() => location.reload(), wait + 800);
-})();
+initSnow();
+$('token').value=token;
+if(token)setMsg('tokenMsg','已读取本机记住的访问码','');
+renderTree();renderManage();updatePickUI();
+reload(true);
 </script>
 </body>
 </html>
