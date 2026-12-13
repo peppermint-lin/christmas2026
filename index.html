@@ -57,8 +57,8 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
     <input id="avatar" type="hidden" value="🍬">
     <input id="color" type="hidden" value="#e03131">
     <label>祝福内容（最多 100 字）</label>
-    <textarea id="text" maxlength="100" placeholder="把想说的话留在这棵树上（最多 100 字）"></textarea>
-    <p class="hint">昵称：圣诞树上只显示前 2 字，点开后显示全称。验证码请自己记住，之后改内容、换位置、撤下都要用它。</p>
+    <textarea id="text" maxlength="100" placeholder="把想说的话留在这棵树上"></textarea>
+    <p class="hint">昵称：树上只显示前 2 字，点开后显示全称。验证码请自己记住，之后改内容、换位置、撤下都要用它。</p>
     <div class="actions"><button id="hang" class="btn-red">🎀 挂到树上</button><button id="cancelPick" class="btn-gray">取消选择</button></div>
   </section>
 
@@ -81,9 +81,9 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 <div class="busy" id="busy"><div class="spin"></div></div>
 
 <script>
-/* build 20261213h-picker-fixed */
+/* build 20261213i-final */
 const GIST_ID='e795d1cd02bb6e7037eb69a650ac8aa2';
-const GITHUB_USER='peppermint-lin'; // 不是你的用户名就改掉
+const GITHUB_USER='peppermint-lin';
 const FILE='wishes.json';
 const UNLOCK_AT=new Date('2026-12-24T00:00:00').getTime();
 const LAYERS=[1,2,3,4,5,6];
@@ -98,7 +98,7 @@ const COLORS=[['红','#e03131'],['绿','#2f9e44'],['蓝','#1971c2'],['金','#f59
 const colorOf=w=>COLORS.some(c=>c[1]===w.color)?w.color:'#e03131';
 const swatch=(c,cur,label)=>{const b=el('span','sw');b.style.background=c;if(c===cur)b.style.boxShadow='0 0 0 2px #ffd43b';b.title=label;return b};
 const avatarName=a=>{const hit=AVATARS.find(x=>x[0]===a);return hit?`${hit[0]} ${hit[1]}`:(a||'🎄')};
-const normAvatar=v=>{v=clean(v);if(!v)return'🎄';const hit=AVATARS.find(x=>x[0]===v||x[1]===v);if(hit)return hit[0];return[...v][0]||'🎄'};
+const normAvatar=v=>{v=clean(v);if(!v)return'🍄';const hit=AVATARS.find(x=>x[0]===v||x[1]===v);if(hit)return hit[0];return[...v][0]||'🎄'};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const first2=s=>[...String(s??'')].slice(0,2).join('');
 const clean=s=>String(s??'').trim();
@@ -123,8 +123,19 @@ function openDialog(title,bodyBuilder){const d=$('dialog');d.innerHTML='';d.appe
 
 function renderPalettes(pickedAvatar,pickedColor){
   const av=$('avatarPalette'),co=$('colorPalette');av.innerHTML='';co.innerHTML='';
-  AVATARS.forEach(([a,label])=>{const b=el('button','chip'+(a===pickedAvatar?' on':''),null);b.textContent=a;b.type='button';b.title=label;b.onclick=()=>{$('avatar').value=a;renderPalettes(a,$('color').value);renderTree()};av.appendChild(b)});
-  COLORS.forEach(([label,c])=>{const b=el('button','chip'+(c===pickedColor?' on':''));b.type='button';b.appendChild(swatch(c,pickedColor,label));b.style.borderRadius='50%';b.title=label;b.onclick=()=>{$('color').value=c;renderPalettes($('avatar').value,c);renderTree()};co.appendChild(b)});
+  AVATARS.forEach(([icon,label])=>{
+    const b=el('button','chip'+(icon===pickedAvatar?' on':''));
+    b.type='button';b.textContent=icon;b.title=label;
+    b.onclick=()=>{$('avatar').value=icon;renderPalettes(icon,$('color').value);renderTree()};
+    av.appendChild(b);
+  });
+  COLORS.forEach(([label,c])=>{
+    const b=el('button','chip'+(c===pickedColor?' on':''));
+    b.type='button';b.style.borderRadius='50%';
+    b.appendChild(swatch(c,pickedColor,label));b.title=label;
+    b.onclick=()=>{$('color').value=c;renderPalettes($('avatar').value,c);renderTree()};
+    co.appendChild(b);
+  });
 }
 
 function selectSlot(p){const s=slotOf(p);if(s===null)return;if(moving)return;selected=at(s)?null:s;renderTree();updatePickUI()}
@@ -166,7 +177,7 @@ function renderManage(){
   if(!auth){box.appendChild(el('p','empty','验证后显示你的球'));return}
   const mine=wishes.filter(w=>w.name===auth.name&&w.code===auth.code).sort((a,b)=>a.position-b.position);
   if(!mine.length){box.appendChild(el('p','empty','这个昵称目前没有挂球'));return}
-  const t=el('p','empty',`“${esc(auth.name)}”共挂了 ${mine.length} 颗`);box.appendChild(t);
+  const t=el('p','empty',`"${esc(auth.name)}"共挂了 ${mine.length} 颗`);box.appendChild(t);
   mine.forEach(w=>box.appendChild(manageRow(w)));
 }
 
@@ -176,7 +187,7 @@ function parseWishes(data){
   list=list.map(w=>{
     const p=slotOf(w&&w.position);if(p===null||!w||typeof w.name!=='string'||typeof w.text!=='string'||!w.text.trim())return null;
     const hexRaw=clean(w.color);const hex=/^#[0-9a-fA-F]{6}$/.test(hexRaw)?hexRaw:'#'+hexRaw.replace(/[^0-9a-fA-F]/g,'').slice(0,6).padEnd(6,'0');
-    return{name:clean(w.name).slice(0,10),text:clean(w.text).slice(0,30),code:clean(w.code).slice(0,8),avatar:normAvatar(w.avatar),color:colorOf({color:hex}),position:p};
+    return{name:clean(w.name).slice(0,10),text:clean(w.text).slice(0,100),code:clean(w.code).slice(0,8),avatar:normAvatar(w.avatar),color:colorOf({color:hex}),position:p};
   }).filter(Boolean);
   const seen=new Set(),out=[];
   list.forEach(w=>{if(!seen.has(w.position)){seen.add(w.position);out.push(w)}});
@@ -189,7 +200,8 @@ function mergeWishes(local,remote){
   return[...byPos.values()].sort((a,b)=>a.position-b.position);
 }
 async function readRemote(){
-  const r=await fetch(RAW+Date.now(),{cache:'no-store'});
+  const headers=clean(token)?{Authorization:'token '+clean(token),Accept:'application/vnd.github+json'}:{};
+  const r=await fetch(RAW+Date.now(),{cache:'no-store',headers});
   if(!r.ok)throw new Error('读取失败（HTTP '+r.status+'）');
   return parseWishes(await r.json());
 }
@@ -207,6 +219,8 @@ async function commit(mutate,okText){
     const body={files:{}};body.files[FILE]={content:JSON.stringify(wishes,null,2)};
     const r=await fetch(API,{method:'PATCH',headers:{Authorization:'token '+clean(token),Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok){let d='';try{d=await r.text()}catch{}throw new Error(d||('写入失败 HTTP '+r.status))}
+    // 写入后回读校验，最多等 5 秒
+    for(let i=0;i<5;i++){await new Promise(r=>setTimeout(r,1000));try{const check=await readRemote();if(check.length>=wishes.length){remoteWishes=check;wishes=check;break}}catch{}}
     remoteWishes=await readRemote().catch(()=>wishes);wishes=remoteWishes;lastError='';notify(okText||'已保存','ok');return true;
   }catch(e){
     wishes=snapshot.map(w=>({...w}));notify('没有保存成功，页面已回到操作前：'+e.message,'err');return false;
@@ -221,7 +235,7 @@ async function hang(){
   if(!name){notify('请填昵称','err');return}
   if(!text){notify('请填祝福内容','err');return}
   if(!codeOk(code)){notify('删除验证码要是 8 位数字','err');return}
-  const conflict=byName(name);if(conflict){notify(`“${name}”已经挂在第 ${displayNo(conflict.position)} 号位，请填写验证码后在下方修改内容、换位置或撤下`,'err');return}
+  const conflict=byName(name);if(conflict){notify(`"${name}"已经挂在第 ${displayNo(conflict.position)} 号位，请填写验证码后在下方修改内容、换位置或撤下`,'err');return}
   if(at(p)){setPick('这个位置刚被别人挂上了，请另选一个空位','err');reload(true);return}
   const avatar=normAvatar($('avatar').value),color=clean($('color').value)||'#e03131';
   await commit(()=>{wishes.push({name,text,code,avatar,color,position:p})},`已挂到第 ${displayNo(p)} 号位`);
@@ -233,19 +247,18 @@ function startEdit(w){
   openDialog('改内容',d=>{
     const n=el('input');n.value=w.name;n.maxLength=10;
     let av=w.avatar||'🍬',co=colorOf(w);
-    const t=el('textarea');t.value=w.text;t.maxLength=30;
-    const avPal=el('div','palette');AVATARS.forEach(([icon,label])=>{const b=el('button','chip'+(icon===av?' on':''),icon);b.type='button';b.title=label;b.onclick=()=>{av=icon;preview.textContent=avatarName(av);[...avPal.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};avPal.appendChild(b)});
-    const coPal=el('div','palette');COLORS.forEach(([label,c])=>{const b=el('button','chip'+(c===co?' on':''));b.type='button';b.style.borderRadius='50%';b.appendChild(swatch(c,co,label));b.onclick=()=>{co=c;preview.textContent='球颜色';preview.appendChild(swatch(co,co,label));[...coPal.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};coPal.appendChild(b)});
+    const t=el('textarea');t.value=w.text;t.maxLength=100;
+    const avPal=el('div','palette');AVATARS.forEach(([icon,label])=>{const b=el('button','chip'+(icon===av?' on':''));b.type='button';b.textContent=icon;b.title=label;b.onclick=()=>{av=icon;[...avPal.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};avPal.appendChild(b)});
+    const coPal=el('div','palette');COLORS.forEach(([label,c])=>{const b=el('button','chip'+(c===co?' on':''));b.type='button';b.style.borderRadius='50%';b.appendChild(swatch(c,co,label));b.onclick=()=>{co=c;[...coPal.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')};coPal.appendChild(b)});
     d.appendChild(el('label',null,'昵称（树上只显示前 2 字）'));d.appendChild(n);
     d.appendChild(el('label',null,'头像'));d.appendChild(avPal);
     d.appendChild(el('label',null,'球颜色'));d.appendChild(coPal);
-    const preview=el('div','item');preview.appendChild(el('span','gi',av));preview.appendChild(swatch(co,co,'球颜色'));preview.appendChild(el('span',null,'预览'));d.appendChild(preview);
     d.appendChild(el('label',null,'祝福内容'));d.appendChild(t);
     const b=el('div','actions');const ok=el('button','btn-green','保存修改'),cancel=el('button','btn-gray','取消');b.appendChild(ok);b.appendChild(cancel);d.appendChild(b);
     const close=()=>closeDialog();cancel.onclick=close;
     ok.onclick=async()=>{
       const nn=clean(n.value);if(!nn){notify('昵称不能为空','err');return}
-      const other=byName(nn);if(other&&other.position!==w.position){notify(`“${nn}”已经挂在第 ${displayNo(other.position)} 号位`,'err');return}
+      const other=byName(nn);if(other&&other.position!==w.position){notify(`"${nn}"已经挂在第 ${displayNo(other.position)} 号位`,'err');return}
       const tt=clean(t.value);if(!tt){notify('祝福内容不能为空','err');return}
       close();
       if(await commit(()=>{const cur=at(w.position);if(!cur||cur.name!==w.name||cur.code!==w.code){throw new Error('验证码或昵称不匹配，未修改')}cur.name=nn;cur.text=tt;cur.avatar=av;cur.color=co},'已修改'))auth={name:nn,code:w.code};
@@ -255,17 +268,17 @@ function startEdit(w){
 function startMove(w){
   if(!auth||auth.name!==w.name||auth.code!==w.code){notify('请先在下面填写昵称和验证码','err');return}
   moving={position:w.position,name:w.name,code:w.code};clearPick();renderTree();renderManage();
-  notify(`换位置：现在点一个新的空位，把第 ${displayNo(w.position)} 号位（“${w.name}”）挪过去。点原位置或取消都不动。`,'');
+  notify(`换位置：现在点一个新的空位，把第 ${displayNo(w.position)} 号位（"${w.name}"）挪过去。点原位置或取消都不动。`,'');
 }
 function cancelMove(){moving=null;renderTree();renderManage();notify('已取消换位置','')}
 function askRemove(w){
   if(!auth||auth.name!==w.name||auth.code!==w.code){notify('请先在下面填写昵称和验证码','err');return}
   openDialog('撤下祝福',d=>{
-    d.appendChild(el('p',null,`确认把第 ${displayNo(w.position)} 号位“${esc(w.name)}”的祝福撤下吗？`));
+    d.appendChild(el('p',null,`确认把第 ${displayNo(w.position)} 号位"${esc(w.name)}"的祝福撤下吗？`));
     d.appendChild(el('p','empty','撤下后这条祝福会从树上消失。'));
     const b=el('div','actions');const ok=el('button','btn-red','确认撤下'),cancel=el('button','btn-gray','再想想');b.appendChild(ok);b.appendChild(cancel);d.appendChild(b);
     cancel.onclick=closeDialog;
-    ok.onclick=async()=>{closeDialog();if(!('code' in auth)||auth.code!==w.code){return}const p=w.position;if(await commit(()=>{const cur=at(p);if(!cur||cur.name!==auth.name||cur.code!==auth.code){throw new Error('验证码不匹配，未撤下')}wishes=wishes.filter(x=>x.position!==p)},`第 ${displayNo(p)} 号位已撤下`))renderManage()};
+    ok.onclick=async()=>{closeDialog();const p=w.position;if(await commit(()=>{const cur=at(p);if(!cur||cur.name!==auth.name||cur.code!==auth.code){throw new Error('验证码不匹配，未撤下')}wishes=wishes.filter(x=>x.position!==p)},`第 ${displayNo(p)} 号位已撤下`))renderManage()};
   });
 }
 
@@ -277,7 +290,7 @@ function openBall(p){
     const head=el('p',null,`第 ${displayNo(s)} 号位 · 昵称：`);head.appendChild(el('b',null,esc(w.name)));d.appendChild(head);
     const avLine=el('p',null,'头像：'+avatarName(w.avatar));d.appendChild(avLine);
     if(unlocked()){d.appendChild(el('div','quote',w.text))}
-    else{const q=el('div','quote blur','内容还没到揭晓时间');d.appendChild(q);d.appendChild(el('p','msg','⏳ 还没到揭晓时间，零点后才能查看内容。目前能看到昵称和头像。'))}
+    else{d.appendChild(el('div','quote blur','内容还没到揭晓时间'));d.appendChild(el('p','msg','⏳ 还没到揭晓时间，零点后才能查看内容。目前能看到昵称和头像。'))}
     const b=el('div','actions');const c=el('button','btn-gray','关闭');b.appendChild(c);
     if(unlocked()&&auth&&auth.name===w.name&&auth.code===w.code){
       const e=el('button','btn-green','改内容');e.onclick=()=>{closeDialog();startEdit(at(s))};b.appendChild(e);
@@ -294,7 +307,7 @@ function handleTreeTap(p){
     if(s===moving.position){cancelMove();return}
     if(at(s)){notify('那个位置已经有球了，请选虚线空位','err');return}
     const m=moving;openDialog('确认换位置',d=>{
-      d.appendChild(el('p',null,`把第 ${displayNo(m.position)} 号位（“${esc(m.name)}”）挪到第 ${displayNo(s)} 号位？`));
+      d.appendChild(el('p',null,`把第 ${displayNo(m.position)} 号位（"${esc(m.name)}"）挪到第 ${displayNo(s)} 号位？`));
       const b=el('div','actions');const ok=el('button','btn-green','确认挪过去'),cancel=el('button','btn-gray','取消');b.appendChild(ok);b.appendChild(cancel);d.appendChild(b);
       cancel.onclick=()=>{closeDialog();cancelMove()};
       ok.onclick=async()=>{closeDialog();if(await commit(()=>{const cur=at(m.position);if(!cur||cur.name!==m.name||cur.code!==m.code){throw new Error('验证码不匹配，未换位置')}cur.position=s},`已换到第 ${displayNo(s)} 号位`))cancelMove()};
@@ -317,9 +330,9 @@ $('verify').onclick=()=>{
   const n=clean($('mName').value),c=clean($('mCode').value);
   if(!n||!codeOk(c)){notify('昵称和 8 位验证码都填对后再验证','err');return}
   const w=byName(n);
-  if(!w){auth={name:n,code:c};renderManage();notify(`“${n}”目前没有挂球，验证信息已记住`,'ok');return}
-  if(w.code!==c){auth=null;renderManage();notify('验证码不对，不能管理“'+n+'”的球','err');return}
-  auth={name:w.name,code:w.code};renderManage();notify(`已验证“${w.name}”，可以改、换、撤了`,'ok');
+  if(!w){auth={name:n,code:c};renderManage();notify(`"${n}"目前没有挂球，验证信息已记住`,'ok');return}
+  if(w.code!==c){auth=null;renderManage();notify('验证码不对，不能管理"'+n+'"的球','err');return}
+  auth={name:w.name,code:w.code};renderManage();notify(`已验证"${w.name}"，可以改、换、撤了`,'ok');
 };
 $('tree').addEventListener('click',e=>{
   const b=e.target.closest('.ball');
@@ -329,12 +342,13 @@ $('tree').addEventListener('click',e=>{
 });
 $('mask').addEventListener('click',e=>{if(e.target===$('mask')){if(moving)cancelMove();closeDialog()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(moving)cancelMove();closeDialog()}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!remoteWishes||remoteWishes.length<wishes.length))reload(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload(true)});
 setInterval(()=>{if(!document.hidden)reload(true)},120000);
 
 initSnow();
 $('token').value=token;
 if(token)setMsg('tokenMsg','已读取本机记住的访问码','');
+renderPalettes('🍬','#e03131');
 renderTree();renderManage();updatePickUI();
 reload(true);
 </script>
