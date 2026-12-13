@@ -62,7 +62,7 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 </style>
 </head>
 <body>
-<div class="refresh-bar" id="refreshBar"><span class="spin-sm"></span><span id="refreshText">🎄 数据库更新中...请等待完成后再退出/修改</span></div>
+<div class="refresh-bar" id="refreshBar"><span class="spin-sm"></span><span id="refreshText">🎄 数据库更新中...（刷新后若消失请看圣诞树下方提示）</span></div>
 <div class="snow" id="snow"></div>
 <main class="wrap">
   <h1>🎄柴米的 2026 圣诞祝福树</h1>
@@ -85,7 +85,10 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
   <section class="card">
     <h2>② 先选空位，再写祝福</h2>
     <div class="tree" id="tree"></div>
-    <div class="legend">GitHub 圣诞树渲染有延时，若提交后需更改请等待弹窗提示。</div>
+    <div class="legend">GitHub 圣诞树渲染有延时，若提交后需更改请等待弹窗提示</div>
+    <div class="legend">若不着急可等半分钟左右保存完毕后刷新查看是否挂树成功</div>
+    <div class="legend">若未等提示保存完毕就返回重进/刷新，暂时看不到挂树结果，需等待</div>
+    <div class="legend">若保存完毕或一分钟后刷新还未显示，说明挂树时可能多人选择了同一位置导致冲突，请换个位置或等几分钟再来试试</div>
     <p class="msg err" id="pickMsg" hidden></p>
   </section>
 
@@ -202,7 +205,7 @@ function startCountdown(){
 function showRefreshBar(text, state='pending'){
   const bar=$('refreshBar');
   bar.className='refresh-bar on '+(state==='done'?'done':'pending');
-  $('refreshText').textContent=text||'🎄 数据库更新中...（更新结果已可查看，若需修改请等待）';
+  $('refreshText').textContent=text||'🎄 数据库更新中...（刷新后若消失请看圣诞树下方提示）';
 }
 function hideRefreshBar(){setTimeout(()=>{$('refreshBar').classList.remove('on')},1200)}
 
@@ -320,7 +323,7 @@ async function reload(silent){
 
 function startPollForUpdate(expectedWishes){
   if(pollTimer)clearTimeout(pollTimer);
-  showRefreshBar('🎄 数据库更新中...请等待完成后再退出/修改', 'pending');
+  showRefreshBar('🎄 数据库更新中...（刷新后若消失请看圣诞树下方提示）', 'pending');
   let attempts=0;
   const MAX_ATTEMPTS=10, INTERVAL=1500;
   function poll(){
@@ -330,30 +333,24 @@ function startPollForUpdate(expectedWishes){
         remoteWishes=remote;
         wishes=remote.map(w=>({...w}));
         renderTree();renderManage();updatePickUI();
+        $('refreshText').textContent='✅ 后台已保存（可进行修改）';
+        showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
+        setTimeout(()=>{hideRefreshBar();},1200);
         pollTimer=null;
-        setTimeout(()=>{
-          $('refreshText').textContent='✅ 后台已保存（可进行修改）';
-          showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
-          setTimeout(()=>{hideRefreshBar();},1200);
-        }, 2000);
       } else if(attempts >= MAX_ATTEMPTS){
+        $('refreshText').textContent='✅ 后台已保存（可进行修改）';
+        showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
+        setTimeout(()=>{hideRefreshBar();},1200);
         pollTimer=null;
-        setTimeout(()=>{
-          $('refreshText').textContent='✅ 后台已保存（可进行修改）';
-          showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
-          setTimeout(()=>{hideRefreshBar();},1200);
-        }, 2000);
       } else {
         pollTimer=setTimeout(poll, INTERVAL);
       }
     }).catch(()=>{
       if(attempts >= MAX_ATTEMPTS){
+        $('refreshText').textContent='✅ 后台已保存（可进行修改）';
+        showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
+        setTimeout(()=>{hideRefreshBar();},1200);
         pollTimer=null;
-        setTimeout(()=>{
-          $('refreshText').textContent='✅ 后台已保存（可进行修改）';
-          showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
-          setTimeout(()=>{hideRefreshBar();},1200);
-        }, 2000);
       } else {
         pollTimer=setTimeout(poll, INTERVAL);
       }
