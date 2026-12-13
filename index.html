@@ -62,7 +62,7 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 </style>
 </head>
 <body>
-<div class="refresh-bar" id="refreshBar"><span class="spin-sm"></span><span id="refreshText">🎄 数据库更新中...（新树已可查看，若需更改请等待）</span></div>
+<div class="refresh-bar" id="refreshBar"><span class="spin-sm"></span><span id="refreshText">🎄 数据库更新中...请等待完成后再退出/修改</span></div>
 <div class="snow" id="snow"></div>
 <main class="wrap">
   <h1>🎄柴米的 2026 圣诞祝福树</h1>
@@ -320,7 +320,7 @@ async function reload(silent){
 
 function startPollForUpdate(expectedWishes){
   if(pollTimer)clearTimeout(pollTimer);
-  showRefreshBar('🎄 数据库更新中...（新树已可查看，若需更改请等待）', 'pending');
+  showRefreshBar('🎄 数据库更新中...请等待完成后再退出/修改', 'pending');
   let attempts=0;
   const MAX_ATTEMPTS=10, INTERVAL=1500;
   function poll(){
