@@ -43,7 +43,6 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 .refresh-bar.done .spin-sm{display:none}
 .busy{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.55);z-index:30}.busy.on{display:grid}.spin{width:38px;height:38px;border:4px solid #ccc;border-top-color:var(--red);border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
 .manage{border-top:1px dashed rgba(255,255,255,.18);padding-top:12px;margin-top:12px}
-/* ★ 管理列表项：改为三行紧凑布局 */
 .item{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;background:rgba(255,255,255,.06);margin-top:8px}
 .item .gi{font-size:22px;flex-shrink:0;margin-top:1px}
 .item .tx{flex:1;min-width:0}
@@ -53,6 +52,12 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 .item .tx .nm-line{font-size:12px;color:#b8cde3;margin-bottom:2px}
 .item .tx .txt-line{font-size:12px;color:#dce8f4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{color:#9fb6d0;font-size:13px;margin:6px 0 0}
+/* ★ 倒计时 */
+.countdown{text-align:center;padding:14px 18px;margin-bottom:16px;border-radius:16px;background:linear-gradient(135deg,rgba(255,212,59,.12),rgba(224,49,49,.08));border:1px solid rgba(255,212,59,.25);backdrop-filter:blur(6px)}
+.countdown .cd-label{font-size:13px;color:#ffd43b;margin-bottom:6px}
+.countdown .cd-time{font-size:clamp(28px,6vw,42px);font-weight:800;color:#fff;letter-spacing:2px;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(255,212,59,.4)}
+.countdown .cd-arrived{font-size:clamp(16px,3.5vw,20px);color:#ffe89b;line-height:1.6}
+.countdown .cd-arrived .cd-emoji{font-size:1.4em}
 @media(max-width:560px){.ball{width:54px;height:54px}.ball .ava{font-size:18px}.row{grid-template-columns:1fr}}
 </style>
 </head>
@@ -62,6 +67,12 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 <main class="wrap">
   <h1>🎄柴米的 2026 圣诞祝福树</h1>
   <p class="sub">选一个空位，挂上昵称、祝福和专属头像</p>
+
+  <!-- ★ 倒计时区域 -->
+  <div class="countdown" id="countdown">
+    <div class="cd-label">🕯️ 距离平安夜零点还有</div>
+    <div class="cd-time" id="cdTime">--:--:--</div>
+  </div>
 
   <section class="card">
     <h2>① 共用访问码（ghp开头，填写后请保存）</h2>
@@ -114,11 +125,11 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 <div class="busy" id="busy"><div class="spin"></div></div>
 
 <script>
-/* build 20261213r-manage-row-3lines */
+/* build 20261213s-countdown-before-token */
 const GIST_ID='e795d1cd02bb6e7037eb69a650ac8aa2';
 const GITHUB_USER='peppermint-lin';
 const FILE='wishes.json';
-const UNLOCK_AT=new Date('2026-12-12T00:00:00').getTime();
+const UNLOCK_AT=new Date('2026-12-24T00:00:00').getTime();
 const LAYERS=[1,2,3,4,5,6];
 const TOTAL=LAYERS.reduce((a,b)=>a+b,0);
 const RAW=`https://gist.githubusercontent.com/${GITHUB_USER}/${GIST_ID}/raw/${FILE}?t=`;
@@ -145,7 +156,7 @@ const unlocked=()=>Date.now()>=UNLOCK_AT;
 
 let token=localStorage.getItem('xmas:token')||'';
 let wishes=[],selected=null,moving=null,auth=null,remoteWishes=null,lastError='',busyCount=0;
-let pollTimer=null;
+let pollTimer=null,cdTimer=null;
 
 function setMsg(id,text,kind=''){const m=$(id);if(!text){m.hidden=true;m.textContent='';m.className='msg';return}m.hidden=false;m.textContent=text;m.className='msg'+(kind?' '+kind:'')}
 function setGlobal(text,kind=''){setMsg('globalMsg',text,kind)}
@@ -160,6 +171,32 @@ function alertDialog(title,msgText){
     const b=el('div','actions');const ok=el('button','btn-gray','知道了');b.appendChild(ok);d.appendChild(b);
     ok.onclick=closeDialog;
   });
+}
+
+/* ★ 倒计时 */
+function pad(n){return String(n).padStart(2,'0')}
+function updateCountdown(){
+  const now=Date.now();
+  const diff=UNLOCK_AT-now;
+  const box=$('countdown');
+  if(diff<=0){
+    box.innerHTML='<div class="cd-arrived"><span class="cd-emoji">🕯️</span> 平安夜快乐！<br>树上所有祝福已经揭晓，点开球就能看到大家的心意啦 ✨</div>';
+    if(cdTimer){clearInterval(cdTimer);cdTimer=null}
+    return;
+  }
+  const days=Math.floor(diff/86400000);
+  const hours=Math.floor(diff%86400000/3600000);
+  const mins=Math.floor(diff%3600000/60000);
+  const secs=Math.floor(diff%60000/1000);
+  let str='';
+  if(days>0)str+=`${days}天 `;
+  str+=`${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+  $('cdTime').textContent=str;
+}
+function startCountdown(){
+  updateCountdown();
+  if(cdTimer)clearInterval(cdTimer);
+  cdTimer=setInterval(updateCountdown,1000);
 }
 
 function showRefreshBar(text, state='pending'){
@@ -217,26 +254,18 @@ function renderTree(){
   t.appendChild(el('div','trunk'));t.appendChild(el('div','pot'));
 }
 
-// ★ 管理列表项：三行布局
 function manageRow(w){
   const r=el('div','item');
-  // 颜色圆点
   r.appendChild(swatch(colorOf(w),colorOf(w),'球颜色'));
-  // 头像
   const gi=el('span','gi',w.avatar||'🎄');r.appendChild(gi);
-  // 文字区：三行
   const tx=el('div','tx');
-  // 行1：号位 + 昵称提示
   const row1=el('div','row1');
   row1.appendChild(el('b',null,`第 ${displayNo(w.position)} 号位`));
   row1.appendChild(el('small',null,`(${esc(w.name)})`));
   tx.appendChild(row1);
-  // 行2：昵称
   tx.appendChild(el('div','nm-line',`昵称：${esc(w.name)}`));
-  // 行3：祝福内容（超宽省略号）
   tx.appendChild(el('div','txt-line',esc(w.text)));
   r.appendChild(tx);
-  // 按钮区
   const box=el('div','actions');
   const e=el('button','btn-green','改');e.onclick=()=>startEdit(w);box.appendChild(e);
   const m=el('button','','换');m.onclick=()=>startMove(w);box.appendChild(m);
@@ -496,6 +525,7 @@ $('token').value=token;
 if(token)setMsg('tokenMsg','已读取本机记住的访问码','');
 renderPalettes('🍬','#e03131');
 renderTree();renderManage();updatePickUI();
+startCountdown();
 reload(true);
 </script>
 </body>
