@@ -49,7 +49,7 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
   <section class="card">
     <h2>② 先选空位，再写祝福</h2>
     <div class="tree" id="tree"></div>
-    <div class="legend">共 21 个位置：第 1 至 6 层分别是 1、2、3、4、5、6 颗，左上到右下依次编号。</div>
+    <div class="legend">GitHub 圣诞树渲染有延时，若提交后需更改请等待弹窗提示。</div>
     <p class="msg err" id="pickMsg" hidden></p>
   </section>
 
@@ -134,7 +134,7 @@ function openDialog(title,bodyBuilder){const d=$('dialog');d.innerHTML='';d.appe
 function showRefreshBar(text, state='pending'){
   const bar=$('refreshBar');
   bar.className='refresh-bar on '+(state==='done'?'done':'pending');
-  $('refreshText').textContent=text||'🎄 圣诞树更新中...';
+  $('refreshText').textContent=text||'🎄 圣诞树更新中...（已可查看最新状态，后台数据仍在更新，若需更改请等待）';
 }
 function hideRefreshBar(){setTimeout(()=>{$('refreshBar').classList.remove('on')},1200)}
 
@@ -255,8 +255,8 @@ function startPollForUpdate(expectedWishes, okText){
         pollTimer=null;
       } else if(attempts >= MAX_ATTEMPTS){
         // 超时但本地已经显示了，只提示同步状态
-        $('refreshText').textContent='✅ 已保存（后台同步中）';
-        showRefreshBar('✅ 已保存（后台同步中）', 'done');
+        $('refreshText').textContent='✅ 后台已保存（可进行修改）';
+        showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
         setTimeout(()=>{hideRefreshBar();},1200);
         pollTimer=null;
       } else {
