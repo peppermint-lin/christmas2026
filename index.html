@@ -16,16 +16,19 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}button{border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:700;color:#fff;background:#2b78e4;transition:.2s}button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:not-allowed}.btn-red{background:var(--red)}.btn-green{background:var(--green)}.btn-gray{background:#526274}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .msg{margin:10px 0 0;padding:10px;border-radius:10px;background:rgba(255,212,59,.14);color:#ffe89b;font-size:13px}.msg.err{background:rgba(224,49,49,.18);color:#ffc9c9}.msg.ok{background:rgba(55,178,77,.18);color:#c7f3ce}
 .tree{display:flex;flex-direction:column;align-items:center;padding:10px 0 6px;position:relative}.layer{display:flex;gap:10px;justify-content:center;margin:6px 0;position:relative}.ball{width:64px;height:64px;border-radius:50%;border:2px dashed rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#dce8f4;display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;font-size:11px;cursor:pointer;position:relative;transition:.15s}.ball:hover{transform:scale(1.06)}.ball.filled{border-style:solid}.ball.selected{border-color:#ffd43b;box-shadow:0 0 0 3px rgba(255,212,59,.25),0 0 20px rgba(255,212,59,.35)}.ball.moving{cursor:crosshair}.ball .num{font-size:10px;color:#a9c7e8}.ball .ava{font-size:22px;line-height:1}.ball .nm{font-size:10px;max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* 装饰元素 */
 .tree-deco{position:absolute;font-size:20px;pointer-events:none;animation:swing 3s ease-in-out infinite;transform-origin:top center}
 @keyframes swing{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
-.tree-deco.bell1{top:60px;left:calc(50% - 140px);animation-delay:0s}
-.tree-deco.bell2{top:120px;left:calc(50% + 110px);animation-delay:.7s}
-.tree-deco.bell3{top:180px;left:calc(50% - 160px);animation-delay:1.4s}
-.tree-deco.leaf1{top:90px;left:calc(50% + 100px);font-size:16px}
-.tree-deco.leaf2{top:150px;left:calc(50% - 120px);font-size:16px}
-.tree-deco.leaf3{top:220px;left:calc(50% + 130px);font-size:16px}
-.tree-deco.leaf4{top:250px;left:calc(50% - 180px);font-size:14px}
+.tree-deco.bell1{top:55px;left:calc(50% - 145px);animation-delay:0s}
+.tree-deco.bell2{top:115px;left:calc(50% + 115px);animation-delay:.7s}
+.tree-deco.bell3{top:175px;left:calc(50% - 155px);animation-delay:1.4s}
+.tree-deco.bell4{top:240px;left:calc(50% + 145px);animation-delay:.3s;font-size:18px}
+.tree-deco.leaf1{top:85px;left:calc(50% + 95px);font-size:16px}
+.tree-deco.leaf2{top:145px;left:calc(50% - 125px);font-size:16px}
+.tree-deco.leaf3{top:210px;left:calc(50% + 125px);font-size:16px}
+.tree-deco.leaf4{top:270px;left:calc(50% - 175px);font-size:14px}
+.tree-deco.leaf5{top:310px;left:calc(50% + 80px);font-size:14px}
+.tree-deco.sparkle1{top:130px;left:calc(50% - 100px);font-size:14px;animation:none}
+.tree-deco.sparkle2{top:200px;left:calc(50% + 60px);font-size:14px;animation:none}
 .star{font-size:42px;color:gold;text-shadow:0 0 18px gold;animation:twinkle 1.5s ease-in-out infinite alternate}
 @keyframes twinkle{from{opacity:.7;transform:scale(1)}to{opacity:1;transform:scale(1.15)}}
 .trunk{width:34px;height:45px;background:linear-gradient(#8b5a2b,#5c3517);border-radius:6px 6px 0 0}.pot{width:76px;height:18px;background:#6b3d20;border-radius:3px 3px 12px 12px}
@@ -101,7 +104,7 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 <div class="busy" id="busy"><div class="spin"></div></div>
 
 <script>
-/* build 20261213n-fix-remove-race-decorations */
+/* build 20261213o-fix-mutations-and-move-msg */
 const GIST_ID='e795d1cd02bb6e7037eb69a650ac8aa2';
 const GITHUB_USER='peppermint-lin';
 const FILE='wishes.json';
@@ -126,6 +129,7 @@ const codeOk=c=>/^\d{8}$/.test(clean(c));
 const slotOf=p=>Number.isInteger(p)&&p>=0&&p<TOTAL?p:null;
 const displayNo=p=>{const s=slotOf(p);return s===null?'?':String(s+1)};
 const layerOf=p=>{const s=slotOf(p);if(s===null)return 0;let a=0;for(let i=0;i<LAYERS.length;i++){a+=LAYERS[i];if(s<a)return i+1}return LAYERS.length};
+// at() 始终查当前 wishes
 const at=p=>wishes.find(w=>w&&slotOf(w.position)===p)||null;
 const byName=n=>{n=clean(n).toLowerCase();return wishes.find(w=>w&&clean(w.name).toLowerCase()===n)||null};
 const unlocked=()=>Date.now()>=UNLOCK_AT;
@@ -176,16 +180,12 @@ function clearPick(){selected=null;renderTree();updatePickUI()}
 
 function renderTree(){
   const t=$('tree');t.innerHTML='';
-  // ★ 星星在顶部
   t.appendChild(el('div','star','⭐'));
-  // 装饰：铃铛和树叶
-  t.appendChild(el('div','tree-deco bell1','🔔'));
-  t.appendChild(el('div','tree-deco bell2','🔔'));
-  t.appendChild(el('div','tree-deco bell3','🔔'));
-  t.appendChild(el('div','tree-deco leaf1','🍃'));
-  t.appendChild(el('div','tree-deco leaf2','🍃'));
-  t.appendChild(el('div','tree-deco leaf3','✨'));
-  t.appendChild(el('div','tree-deco leaf4','🎀'));
+  // 装饰
+  ['bell1','bell2','bell3','bell4'].forEach(c=>t.appendChild(el('div','tree-deco '+c,'🔔')));
+  ['leaf1','leaf2','leaf3','leaf4','leaf5'].forEach(c=>t.appendChild(el('div','tree-deco '+c,'🍃')));
+  t.appendChild(el('div','tree-deco sparkle1','✨'));
+  t.appendChild(el('div','tree-deco sparkle2','🎀'));
   // 球层
   let p=0;
   LAYERS.forEach(n=>{
@@ -257,22 +257,18 @@ async function reload(silent){
   }
 }
 
-// ===== 修复竞态：轮询成功后用远程数据刷新本地 =====
+// ===== 核心提交：基于当前本地 wishes 直接 mutate，然后写入 =====
 function startPollForUpdate(expectedWishes, okText){
   if(pollTimer)clearTimeout(pollTimer);
   showRefreshBar('🎄 圣诞树更新中...', 'pending');
-  
   let attempts=0;
-  const MAX_ATTEMPTS=10;
-  const INTERVAL=1500;
-  
+  const MAX_ATTEMPTS=10, INTERVAL=1500;
   function poll(){
     attempts++;
     readRemote().then(remote=>{
       if(wishesEqual(remote, expectedWishes)){
-        // ✅ CDN 确认一致 → 用远程数据刷新本地（确保最终一致）
         remoteWishes=remote;
-        wishes=remote.map(w=>({...w})); // ← 关键修复：用远程数据覆盖
+        wishes=remote.map(w=>({...w}));
         renderTree();renderManage();updatePickUI();
         $('refreshText').textContent='✅ 树上已同步！';
         showRefreshBar('✅ 树上已同步！', 'done');
@@ -300,25 +296,24 @@ function startPollForUpdate(expectedWishes, okText){
   pollTimer=setTimeout(poll, 1000);
 }
 
-async function commitOptimistic(mutate,okText){
+// 简化版：直接在当前 wishes 上操作，不再重新 readRemote 做 base（避免竞态）
+async function commitDirect(mutateFn, successMsg){
   if(!canWrite())return false;
-  let base=[];
-  try{base=await readRemote()}catch(e){base=wishes.map(w=>({...w}));}
-  wishes=base.map(w=>({...w}));
-  mutate();
-  const expectedWishes=localSnapshot();
-  const toWrite=expectedWishes;
+  // 直接在现有 wishes 上 mutate（wishes 已经是本地最新状态）
+  try{
+    mutateFn();
+  }catch(e){
+    notify(e.message,'err');return false;
+  }
+  const toWrite=localSnapshot();
   try{
     busy(true);
     const body={files:{}};body.files[FILE]={content:JSON.stringify(toWrite,null,2)};
     const r=await fetch(API,{method:'PATCH',headers:{Authorization:'token '+clean(token),Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok){let d='';try{d=await r.text()}catch{}throw new Error(d||('写入失败 HTTP '+r.status))}
-    // ✅ PATCH 成功 → 立刻用本地数据渲染
-    wishes=expectedWishes.map(w=>({...w}));
-    renderTree();renderManage();updatePickUI();
-    notify(okText||'已保存','ok');
-    // 后台静默轮询校验 CDN（成功后也会用远程数据再刷一次确保一致）
-    startPollForUpdate(expectedWishes, okText||'已保存');
+    // PATCH 成功 → 乐观更新已生效（mutateFn 已经改了 wishes）
+    notify(successMsg||'已保存','ok');
+    startPollForUpdate(toWrite, successMsg);
     return true;
   }catch(e){
     notify('保存失败：'+e.message,'err');return false;
@@ -336,7 +331,7 @@ async function hang(){
   const conflict=byName(name);if(conflict){notify(`"${name}"已经挂在第 ${displayNo(conflict.position)} 号位，请填写验证码后在下方修改内容、换位置或撤下`,'err');return}
   if(at(p)){setPick('这个位置刚被别人挂上了，请另选一个空位','err');reload(true);return}
   const avatar=normAvatar($('avatar').value),color=clean($('color').value)||'#e03131';
-  await commitOptimistic(()=>{wishes.push({name,text,code,avatar,color,position:p})},`已挂到第 ${displayNo(p)} 号位`);
+  await commitDirect(()=>{wishes.push({name,text,code,avatar,color,position:p})},`已挂到第 ${displayNo(p)} 号位`);
   clearForm();clearPick();
 }
 
@@ -358,17 +353,25 @@ function startEdit(w){
       const nn=clean(n.value);if(!nn){notify('昵称不能为空','err');return}
       const other=byName(nn);if(other&&other.position!==w.position){notify(`"${nn}"已经挂在第 ${displayNo(other.position)} 号位`,'err');return}
       const tt=clean(t.value);if(!tt){notify('祝福内容不能为空','err');return}
-      close();
-      if(await commitOptimistic(()=>{const cur=at(w.position);if(!cur||cur.name!==w.name||cur.code!==w.code){throw new Error('验证码或昵称不匹配，未修改')}cur.name=nn;cur.text=tt;cur.avatar=av;cur.color=co},'已修改'))auth={name:nn,code:w.code};
+      closeDialog();
+      const success=await commitDirect(()=>{
+        const cur=at(w.position);
+        if(!cur)throw new Error('找不到这条祝福，可能已被撤下');
+        if(cur.name!==w.name||cur.code!==w.code)throw new Error('验证码不匹配，未修改');
+        cur.name=nn;cur.text=tt;cur.avatar=av;cur.color=co;
+      },'已修改');
+      if(success){auth={name:nn,code:w.code};renderManage()}
     };
   });
 }
+
 function startMove(w){
   if(!auth||auth.name!==w.name||auth.code!==w.code){notify('请先在下面填写昵称和验证码','err');return}
   moving={position:w.position,name:w.name,code:w.code};clearPick();renderTree();renderManage();
   notify(`换位置：现在点一个新的空位，把第 ${displayNo(w.position)} 号位（"${w.name}"）挪过去。点原位置或取消都不动。`,'');
 }
 function cancelMove(){moving=null;renderTree();renderManage();notify('已取消换位置','')}
+
 function askRemove(w){
   if(!auth||auth.name!==w.name||auth.code!==w.code){notify('请先在下面填写昵称和验证码','err');return}
   openDialog('撤下祝福',d=>{
@@ -376,7 +379,17 @@ function askRemove(w){
     d.appendChild(el('p','empty','撤下后这条祝福会从树上消失。'));
     const b=el('div','actions');const ok=el('button','btn-red','确认撤下'),cancel=el('button','btn-gray','再想想');b.appendChild(ok);b.appendChild(cancel);d.appendChild(b);
     cancel.onclick=closeDialog;
-    ok.onclick=async()=>{closeDialog();const p=w.position;if(await commitOptimistic(()=>{const cur=at(p);if(!cur||cur.name!==auth.name||cur.code!==auth.code){throw new Error('验证码不匹配，未撤下')}wishes=wishes.filter(x=>x.position!==p)},`第 ${displayNo(p)} 号位已撤下`))renderManage()};
+    ok.onclick=async()=>{
+      closeDialog();
+      const p=w.position;
+      const success=await commitDirect(()=>{
+        const cur=at(p);
+        if(!cur)throw new Error('找不到这条祝福，可能已被撤下');
+        if(cur.name!==auth.name||cur.code!==auth.code)throw new Error('验证码不匹配，未撤下');
+        wishes=wishes.filter(x=>x.position!==p);
+      },`第 ${displayNo(p)} 号位已撤下`);
+      if(success)renderManage();
+    };
   });
 }
 
@@ -404,11 +417,21 @@ function handleTreeTap(p){
   if(moving){
     if(s===moving.position){cancelMove();return}
     if(at(s)){notify('那个位置已经有球了，请选虚线空位','err');return}
-    const m=moving;openDialog('确认换位置',d=>{
+    const m=moving;
+    openDialog('确认换位置',d=>{
       d.appendChild(el('p',null,`把第 ${displayNo(m.position)} 号位（"${esc(m.name)}"）挪到第 ${displayNo(s)} 号位？`));
       const b=el('div','actions');const ok=el('button','btn-green','确认挪过去'),cancel=el('button','btn-gray','取消');b.appendChild(ok);b.appendChild(cancel);d.appendChild(b);
       cancel.onclick=()=>{closeDialog();cancelMove()};
-      ok.onclick=async()=>{closeDialog();if(await commitOptimistic(()=>{const cur=at(m.position);if(!cur||cur.name!==m.name||cur.code!==m.code){throw new Error('验证码不匹配，未换位置')}cur.position=s},`已换到第 ${displayNo(s)} 号位`))cancelMove()};
+      ok.onclick=async()=>{
+        closeDialog();
+        const success=await commitDirect(()=>{
+          const cur=at(m.position);
+          if(!cur)throw new Error('找不到原位置，可能已被撤下');
+          if(cur.name!==m.name||cur.code!==m.code)throw new Error('验证码不匹配，未换位置');
+          cur.position=s;
+        },`已换到第 ${displayNo(s)} 号位`);
+        if(success)cancelMove();
+      };
     });
     return;
   }
