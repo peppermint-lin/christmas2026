@@ -47,7 +47,7 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 </style>
 </head>
 <body>
-<div class="refresh-bar" id="refreshBar"><span class="spin-sm"></span><span id="refreshText">🎄 圣诞树更新中...</span></div>
+<div class="refresh-bar" id="refreshBar"><span class="spin-sm"></span><span id="refreshText">🎄 圣诞树更新中...（已可查看最新状态，后台数据仍在更新，若需更改请等待）</span></div>
 <div class="snow" id="snow"></div>
 <main class="wrap">
   <h1>🎄柴米的 2026 圣诞祝福树</h1>
@@ -104,7 +104,7 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 <div class="busy" id="busy"><div class="spin"></div></div>
 
 <script>
-/* build 20261213p-instant-render-dialog-alerts */
+/* build 20261213o-fix-mutations-and-move-msg */
 const GIST_ID='e795d1cd02bb6e7037eb69a650ac8aa2';
 const GITHUB_USER='peppermint-lin';
 const FILE='wishes.json';
@@ -129,6 +129,7 @@ const codeOk=c=>/^\d{8}$/.test(clean(c));
 const slotOf=p=>Number.isInteger(p)&&p>=0&&p<TOTAL?p:null;
 const displayNo=p=>{const s=slotOf(p);return s===null?'?':String(s+1)};
 const layerOf=p=>{const s=slotOf(p);if(s===null)return 0;let a=0;for(let i=0;i<LAYERS.length;i++){a+=LAYERS[i];if(s<a)return i+1}return LAYERS.length};
+// at() 始终查当前 wishes
 const at=p=>wishes.find(w=>w&&slotOf(w.position)===p)||null;
 const byName=n=>{n=clean(n).toLowerCase();return wishes.find(w=>w&&clean(w.name).toLowerCase()===n)||null};
 const unlocked=()=>Date.now()>=UNLOCK_AT;
@@ -144,13 +145,6 @@ function notify(text,kind=''){setGlobal(text,kind)}
 function busy(on){busyCount=Math.max(0,busyCount+(on?1:-1));$('busy').classList.toggle('on',busyCount>0)}
 function closeDialog(){$('mask').classList.remove('on');$('dialog').innerHTML=''}
 function openDialog(title,bodyBuilder){const d=$('dialog');d.innerHTML='';d.appendChild(el('h3',null,title));bodyBuilder(d);$('mask').classList.add('on');return d}
-function alertDialog(title,msgText,kind=''){
-  openDialog(title,d=>{
-    d.appendChild(el('p',kind?'msg '+kind:'',msgText));
-    const b=el('div','actions');const ok=el('button','btn-gray','知道了');b.appendChild(ok);d.appendChild(b);
-    ok.onclick=closeDialog;
-  });
-}
 
 function showRefreshBar(text, state='pending'){
   const bar=$('refreshBar');
@@ -187,10 +181,12 @@ function clearPick(){selected=null;renderTree();updatePickUI()}
 function renderTree(){
   const t=$('tree');t.innerHTML='';
   t.appendChild(el('div','star','⭐'));
+  // 装饰
   ['bell1','bell2','bell3','bell4'].forEach(c=>t.appendChild(el('div','tree-deco '+c,'🔔')));
   ['leaf1','leaf2','leaf3','leaf4','leaf5'].forEach(c=>t.appendChild(el('div','tree-deco '+c,'🍃')));
   t.appendChild(el('div','tree-deco sparkle1','✨'));
   t.appendChild(el('div','tree-deco sparkle2','🎀'));
+  // 球层
   let p=0;
   LAYERS.forEach(n=>{
     const row=el('div','layer');
@@ -261,7 +257,8 @@ async function reload(silent){
   }
 }
 
-function startPollForUpdate(expectedWishes){
+// ===== 核心提交：基于当前本地 wishes 直接 mutate，然后写入 =====
+function startPollForUpdate(expectedWishes, okText){
   if(pollTimer)clearTimeout(pollTimer);
   showRefreshBar('🎄 圣诞树更新中...', 'pending');
   let attempts=0;
@@ -271,7 +268,6 @@ function startPollForUpdate(expectedWishes){
     readRemote().then(remote=>{
       if(wishesEqual(remote, expectedWishes)){
         remoteWishes=remote;
-        // ✅ CDN 确认一致 → 用远程数据刷新（确保最终一致）
         wishes=remote.map(w=>({...w}));
         renderTree();renderManage();updatePickUI();
         $('refreshText').textContent='✅ 树上已同步！';
@@ -300,22 +296,24 @@ function startPollForUpdate(expectedWishes){
   pollTimer=setTimeout(poll, 1000);
 }
 
-// ===== 核心：mutate 立即生效 → 立刻渲染 → 后台写入 =====
+// 简化版：直接在当前 wishes 上操作，不再重新 readRemote 做 base（避免竞态）
 async function commitDirect(mutateFn, successMsg){
   if(!canWrite())return false;
-  // 1. 立即在本地执行变更
-  try{mutateFn()}catch(e){notify(e.message,'err');return false}
-  // 2. 立刻渲染（用户秒看到结果）
-  renderTree();renderManage();updatePickUI();
+  // 直接在现有 wishes 上 mutate（wishes 已经是本地最新状态）
+  try{
+    mutateFn();
+  }catch(e){
+    notify(e.message,'err');return false;
+  }
   const toWrite=localSnapshot();
-  // 3. 后台写入 Gist
   try{
     busy(true);
     const body={files:{}};body.files[FILE]={content:JSON.stringify(toWrite,null,2)};
     const r=await fetch(API,{method:'PATCH',headers:{Authorization:'token '+clean(token),Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok){let d='';try{d=await r.text()}catch{}throw new Error(d||('写入失败 HTTP '+r.status))}
+    // PATCH 成功 → 乐观更新已生效（mutateFn 已经改了 wishes）
     notify(successMsg||'已保存','ok');
-    startPollForUpdate(toWrite);
+    startPollForUpdate(toWrite, successMsg);
     return true;
   }catch(e){
     notify('保存失败：'+e.message,'err');return false;
@@ -330,12 +328,7 @@ async function hang(){
   if(!name){notify('请填昵称','err');return}
   if(!text){notify('请填祝福内容','err');return}
   if(!codeOk(code)){notify('删除验证码要是 8 位数字','err');return}
-  const conflict=byName(name);
-  if(conflict){
-    // ✅ 弹窗提示而不是底部消息
-    alertDialog('昵称已存在',`"${esc(name)}"已经挂在第 ${displayNo(conflict.position)} 号位，请填写验证码后在下方管理区修改内容、换位置或撤下。`);
-    return;
-  }
+  const conflict=byName(name);if(conflict){notify(`"${name}"已经挂在第 ${displayNo(conflict.position)} 号位，请填写验证码后在下方修改内容、换位置或撤下`,'err');return}
   if(at(p)){setPick('这个位置刚被别人挂上了，请另选一个空位','err');reload(true);return}
   const avatar=normAvatar($('avatar').value),color=clean($('color').value)||'#e03131';
   await commitDirect(()=>{wishes.push({name,text,code,avatar,color,position:p})},`已挂到第 ${displayNo(p)} 号位`);
@@ -383,7 +376,7 @@ function askRemove(w){
   if(!auth||auth.name!==w.name||auth.code!==w.code){notify('请先在下面填写昵称和验证码','err');return}
   openDialog('撤下祝福',d=>{
     d.appendChild(el('p',null,`确认把第 ${displayNo(w.position)} 号位"${esc(w.name)}"的祝福撤下吗？`));
-    d.appendChild(el('p','empty','撤下后这条祝福会从树上消失。`));
+    d.appendChild(el('p','empty','撤下后这条祝福会从树上消失。'));
     const b=el('div','actions');const ok=el('button','btn-red','确认撤下'),cancel=el('button','btn-gray','再想想');b.appendChild(ok);b.appendChild(cancel);d.appendChild(b);
     cancel.onclick=closeDialog;
     ok.onclick=async()=>{
