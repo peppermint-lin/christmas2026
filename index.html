@@ -57,7 +57,7 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 </style>
 </head>
 <body>
-<div class="refresh-bar" id="refreshBar"><span class="spin-sm"></span><span id="refreshText">🎄 圣诞树更新中...（已可查看最新状态，后台数据仍在更新，若需更改请等待）</span></div>
+<div class="refresh-bar" id="refreshBar"><span class="spin-sm"></span><span id="refreshText">🎄 数据库更新中...（新树已可查看，若需更改请等待）</span></div>
 <div class="snow" id="snow"></div>
 <main class="wrap">
   <h1>🎄柴米的 2026 圣诞祝福树</h1>
@@ -118,7 +118,7 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 const GIST_ID='e795d1cd02bb6e7037eb69a650ac8aa2';
 const GITHUB_USER='peppermint-lin';
 const FILE='wishes.json';
-const UNLOCK_AT=new Date('2026-12-24T00:00:00').getTime();
+const UNLOCK_AT=new Date('2026-12-12T00:00:00').getTime();
 const LAYERS=[1,2,3,4,5,6];
 const TOTAL=LAYERS.reduce((a,b)=>a+b,0);
 const RAW=`https://gist.githubusercontent.com/${GITHUB_USER}/${GIST_ID}/raw/${FILE}?t=`;
@@ -291,7 +291,7 @@ async function reload(silent){
 
 function startPollForUpdate(expectedWishes){
   if(pollTimer)clearTimeout(pollTimer);
-  showRefreshBar('🎄 圣诞树更新中...', 'pending');
+  showRefreshBar('🎄 数据库更新中...（新树已可查看，若需更改请等待）', 'pending');
   let attempts=0;
   const MAX_ATTEMPTS=10, INTERVAL=1500;
   function poll(){
@@ -301,8 +301,8 @@ function startPollForUpdate(expectedWishes){
         remoteWishes=remote;
         wishes=remote.map(w=>({...w}));
         renderTree();renderManage();updatePickUI();
-        $('refreshText').textContent='✅ 树上已同步！';
-        showRefreshBar('✅ 树上已同步！', 'done');
+        $('refreshText').textContent='✅ 后台已保存（可进行修改）';
+        showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
         setTimeout(()=>{hideRefreshBar();},1200);
         pollTimer=null;
       } else if(attempts >= MAX_ATTEMPTS){
@@ -315,8 +315,8 @@ function startPollForUpdate(expectedWishes){
       }
     }).catch(()=>{
       if(attempts >= MAX_ATTEMPTS){
-        $('refreshText').textContent='✅ 已保存';
-        showRefreshBar('✅ 已保存', 'done');
+        $('refreshText').textContent='✅ 后台已保存（可进行修改）';
+        showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
         setTimeout(()=>{hideRefreshBar();},1200);
         pollTimer=null;
       } else {
