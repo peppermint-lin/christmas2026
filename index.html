@@ -40,6 +40,7 @@ button:hover{transform:translateY(-1px);filter:brightness(1.1)}
 .ball .nick{font-size:10px;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.8);margin-top:2px}
 .ball.empty{border:2px dashed rgba(255,255,255,.22);background:rgba(255,255,255,.05);box-shadow:none;color:rgba(255,255,255,.35);font-size:11px}
 .ball.empty:hover{border-color:#ffd43b;color:#ffd43b}
+.ball.empty.pick{border-color:#69db7c;color:#69db7c;box-shadow:0 0 14px #69db7c;background:rgba(105,219,124,.12)}
 .ball.target{animation:pulse 1s infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 6px #ffd43b}50%{box-shadow:0 0 22px #ffd43b}}
 .trunk{width:36px;height:46px;background:linear-gradient(90deg,#8b5a2b,#a0522d,#8b5a2b);border-radius:4px 4px 0 0;margin-top:8px}
@@ -107,6 +108,10 @@ button:hover{transform:translateY(-1px);filter:brightness(1.1)}
       <p class="tip" style="margin:0 0 6px">② 选个小头像</p>
       <div class="avaPick" id="avaPicker"></div>
     </div>
+    <div style="margin-top:12px">
+      <p class="tip" style="margin:0 0 6px">③ 选个空位（<span id="slotHint">先在树上点一个闪烁的空位</span>）</p>
+      <input type="text" id="fSlot" readonly placeholder="未选择" style="cursor:pointer">
+    </div>
     <div style="margin-top:14px"><button class="bRed" style="width:100%" onclick="addWish()">🎀 挂到树上</button></div>
   </div>
 
@@ -153,6 +158,7 @@ let token = localStorage.getItem('xmasToken') || '';
 let pickColor = COLORS[0];
 let pickAva = AVATARS[0];
 let movingFrom = -1;      // 正在搬家的球下标，-1 表示没在搬
+let pickSlot = -1;        // 挂祝福时选中的空位，-1 表示没选
 let me = null;            // 当前通过验证的 {nick, code}
 
 const $ = id => document.getElementById(id);
@@ -270,26 +276,98 @@ async function loadWishes(silent) {
   }
 }
 
-// 写入前重新读一次，别人同时挂的球不会被冲掉
-async function saveWishes() {
+/* 写入前重新读一次云端，再按「本次要做什么」合并。
+   关键：绝不能用本地 wishes 整份覆盖——本地可能是改之前的旧快照，
+   那样删除会被写回来、挪位置会弹回原位。以 nickname 为唯一身份（同昵称不能重复挂）。 */
+function mergeWishes(remote, local, op) {
+  const rList = JSON.parse(JSON.stringify(normalize(remote)));  // 副本，合并只动副本
+  const lList = normalize(local);
+  const byNick = new Map();
+  if (op.type === 'add') rList.forEach(w => byNick.set(w.nickname, w));   // 挂新球：只保留别人的
+  else lList.forEach(w => byNick.set(w.nickname, w));                     // 改/挪/删：以本地当前为准，别人的球补进来
+
+  if (op.type === 'add') {
+    if (byNick.has(op.nickname)) return { list: rList, conflict: 'nick' };
+    const taken = new Set(rList.map(w => w.position));
+    if (taken.size >= TOTAL) return { list: rList, conflict: 'full' };
+    let p = op.position;
+    if (taken.has(p)) {                       // 选的位置刚被别人占了，顺延到最近空位
+      let best = -1, bestD = 99;
+      for (let i = 0; i < TOTAL; i++) if (!taken.has(i)) {
+        const d = Math.abs(i - p); if (d < bestD) { bestD = d; best = i; }
+      }
+      p = best;
+    }
+    const w = lList.find(x => x.nickname === op.nickname);
+    byNick.set(op.nickname, Object.assign({}, w, { position: p }));
+  }
+
+  if (op.type === 'edit') {                   // 改内容/颜色/头像/昵称，位置不在这里改
+    // 身份优先按昵称匹配；昵称已改过时按验证码认出这颗球
+    let w = lList.find(x => x.nickname === op.nickname)
+         || (op.code ? lList.find(x => x.code === op.code) : null);
+    let oldEntry = null;
+    if (w) {
+      oldEntry = byNick.get(w.nickname);
+      byNick.delete(w.nickname);              // 昵称可能改了，先摘掉旧键
+      if (op.newNickname && op.newNickname !== w.nickname && byNick.has(op.newNickname))
+        return { list: rList, conflict: 'nick' };
+      op.nickname = w.nickname;
+    }
+    if (w) {
+      const old = rList.find(x => x.nickname === op.nickname);
+      const occupied = new Set(rList.filter(x => x.nickname !== op.nickname).map(x => x.position));
+      let pos = old ? old.position : w.position;
+      if (occupied.has(pos)) {                // 自己的位置被顶了，找个最近的空位
+        let best = -1, bestD = 99;
+        for (let i = 0; i < TOTAL; i++) if (!occupied.has(i)) {
+          const d = Math.abs(i - pos); if (d < bestD) { bestD = d; best = i; }
+        }
+        pos = best;
+      }
+      if (op.newNickname && op.newNickname !== op.nickname) {
+        if (byNick.has(op.newNickname)) return { list: rList, conflict: 'nick' };
+        byNick.delete(op.nickname);
+      }
+      const mergedW = Object.assign({}, oldEntry || {}, w, { position: pos });
+      delete mergedW.__stale;
+      byNick.set(op.newNickname || op.nickname, mergedW);
+    }
+  }
+
+  if (op.type === 'del') byNick.delete(op.nickname);
+
+  if (op.type === 'move') {
+    const w = byNick.get(op.nickname) || lList.find(x => x.nickname === op.nickname);
+    if (w) {
+      const taken = new Set(rList.filter(x => x.nickname !== op.nickname).map(x => x.position));
+      if (taken.has(op.position)) return { list: rList, conflict: 'taken' };
+      byNick.set(op.nickname, Object.assign({}, w, { position: op.position }));
+    }
+  }
+
+  let list = [...byNick.values()].sort((a, b) => a.position - b.position);
+  if (list.length > TOTAL) list = list.slice(0, TOTAL);
+  return { list, conflict: '' };
+}
+
+async function saveWishes(op) {
   if (!hasToken()) { toast('请先保存 GitHub Token'); return false; }
   showLoad(true);
   try {
-    let remote = wishes;
+    let remote = null;
     try {
       const r = await fetch(RAW_URL + Date.now(), { cache: 'no-store' });
       if (r.ok) remote = normalize(await r.json());
     } catch (e) {}
 
-    const byPos = new Map();
-    remote.forEach(w => byPos.set(w.position, w));
-    wishes.forEach(w => byPos.set(w.position, w));   // 本地改动覆盖同一位置
-    let merged = [...byPos.values()].sort((a, b) => a.position - b.position);
-    if (merged.length > TOTAL) {                      // 万一超了，多余的丢掉并提示
-      const dropped = merged.length - TOTAL;
-      merged = merged.slice(0, TOTAL);
-      toast(`树上只有 ${TOTAL} 个位置，有 ${dropped} 颗没放上去`, 'err');
-    }
+    if (remote === null) { toast('连不上 Gist，这次没改动，刷新后再试', 'err'); return false; }
+
+    const { list, conflict } = mergeWishes(remote, wishes, op || { type: 'noop' });
+    if (conflict === 'nick') { toast('这个昵称已经在树上了，换个昵称吧', 'err'); showLoad(false); return false; }
+    if (conflict === 'taken') { toast('那儿刚被别人占了，换个空位', 'err'); showLoad(false); return false; }
+    if (conflict === 'full') { toast('21 个位置全满了，明年再来吧 🎄', 'err'); showLoad(false); return false; }
+    const merged = list;
 
     const res = await fetch(API_URL, {
       method: 'PATCH',
@@ -308,7 +386,8 @@ async function saveWishes() {
       else toast('保存失败 ' + res.status + '：' + txt.slice(0, 200), 'err');
       return false;
     }
-    wishes = merged;
+    wishes = merged;                 // 用云端最终态作为本地状态，避免旧快照再次覆盖
+    if (op && op.type === 'del' && me && me.nick === op.nickname) me = null;
     return true;
   } catch (e) {
     toast('网络异常：' + e.message, 'err');
@@ -332,13 +411,15 @@ function renderTree() {
       if (w) {
         el.className = 'ball';
         el.style.background = `radial-gradient(circle at 32% 28%, #ffffff88, ${w.color} 55%, ${w.color}cc)`;
-        el.innerHTML = `<div class="cap"></div><div class="ava">${w.avatar}</div><div class="nick">${esc(w.nickname)}</div>`;
+        // 球上只显示昵称前两个字，完整昵称在弹窗和悬停提示里
+        el.innerHTML = `<div class="cap"></div><div class="ava">${w.avatar}</div><div class="nick">${esc([...w.nickname].slice(0, 2).join(''))}</div>`;
         el.title = w.nickname;
         el.onclick = () => clickBall(w);
       } else {
-        el.className = 'ball empty' + (movingFrom >= 0 ? ' target' : '');
-        el.textContent = movingFrom >= 0 ? '放这' : '空位';
-        el.onclick = () => dropHere(pos);
+        const picking = pickSlot;
+        el.className = 'ball empty' + (movingFrom >= 0 ? ' target' : '') + (picking === pos ? ' pick' : '');
+        el.textContent = movingFrom >= 0 ? '放这' : (picking === pos ? '✓ 已选' : `空位 ${pos + 1}`);
+        el.onclick = () => chooseSlot(pos);
       }
       row.appendChild(el);
       pos++;
@@ -350,30 +431,21 @@ function renderTree() {
 /* ========== 点球 ========== */
 function clickBall(w) {
   if (movingFrom >= 0) return;
+  $('mTitle').textContent = `${w.avatar} ${esc(w.nickname)}`;
   if (isOpen()) {
-    $('mTitle').textContent = `${w.avatar} ${esc(w.nickname)} 的祝福`;
+    // 到点了：直接展示祝福内容
     $('mBody').innerHTML = `<div class="msg">${esc(w.message)}</div>
-      <div class="mbtns">
-        <button class="bGray" onclick="closeModal()">关闭</button>
-        <button class="bBlue" onclick="askAuth('move',${w.position})">🔀 换位置</button>
-        <button class="bRed" onclick="askAuth('del',${w.position})">🗑 删除</button>
-      </div>`;
+      <div class="mbtns"><button class="bGray" onclick="closeModal()">关闭</button></div>`;
   } else {
-    // 没到点：能看到昵称，内容不给看
+    // 没到点：只提示时间没到，不给看内容，也不给任何操作入口
     const d = Math.max(0, OPEN_TIME - Date.now());
     const day = Math.floor(d / 86400000), h = Math.floor(d % 86400000 / 3600000);
-    $('mTitle').textContent = `${w.avatar} ${esc(w.nickname)} 的球`;
     $('mBody').innerHTML = `
-      <p>这颗球是 <b>${esc(w.nickname)}</b> 挂的，头像和昵称现在就能看。</p>
-      <div class="msg" style="filter:blur(5px);user-select:none">祝大家圣诞快乐万事如意平平安安🎄</div>
-      <p class="err">🔒 祝福内容要等平安夜零点才揭晓，现在偷看不了～</p>
+      <p>这颗球是 <b>${esc(w.nickname)}</b> 挂的 🎄</p>
+      <p class="err">🔒 时间还没到，祝福内容要等平安夜零点才揭晓。</p>
       <p>还要等 <b>${day} 天 ${pad(h)}:${pad(Math.floor(d % 3600000 / 60000))}:${pad(Math.floor(d % 60000 / 1000))}</b></p>
-      <p class="tip">想挂祝福 / 管自己的球，点下面的按钮验证身份就行，不用等。</p>
-      <div class="mbtns">
-        <button class="bGray" onclick="closeModal()">好的，等得起</button>
-        <button class="bBlue" onclick="askAuth('move',${w.position})">🔀 换位置</button>
-        <button class="bRed" onclick="askAuth('del',${w.position})">🗑 删除</button>
-      </div>`;
+      <p class="tip">想改自己挂的球、换位置或撤下，用下面的「管理我挂的祝福」验证昵称和验证码即可，不用等到零点。</p>
+      <div class="mbtns"><button class="bGray" onclick="closeModal()">知道了</button></div>`;
   }
   $('mask').classList.add('on');
 }
@@ -410,6 +482,10 @@ function checkAuth(nick, code, w) {
 
 function askAuth(action, pos) {
   if (!hasToken()) return toast('先保存 GitHub Token 才能改动树上的球');
+  if (action === 'move2') {                     // 搬家途中补验证：保留搬家状态，不再弹一次提示
+    const t = wishes.find(x => x.position === pos);
+    return authForm('move2', pos, t ? `验证完就把「${t.nickname}」放到你选的空位。` : '');
+  }
   authForm(action, pos);
 }
 
@@ -421,8 +497,14 @@ function doAuth(action, pos) {
   const err = checkAuth(nick, code, w);
   if (err) { $('aErr').textContent = '❌ ' + err; return; }
   me = { nick, code };
-  if (action === 'del') confirmDel(pos);
+  if (action === 'del') return execDel(pos);           // 管理列表里已确认过，直接撤下
+  if (action === 'delConfirm') return confirmDel(pos); // 先弹「是否删除」确认
+  if (action === 'move2') {                            // 搬家途中补验证：不动上下文，直接落位
+    movingFrom = pos; $('moveBar').classList.add('on');
+    return dropHere(pos);
+  }
   else if (action === 'move') beginMove(pos);
+  else if (action === 'move2') dropHere(pos);   // 搬家模式下补验证，验证完直接落位
   else openEditor(pos);
 }
 
@@ -440,48 +522,85 @@ function confirmDel(pos) {
     </div>`;
 }
 async function execDel(pos) {
-  wishes = wishes.filter(x => x.position !== pos);
-  const ok = await saveWishes();
-  if (ok) { closeModal(); cancelMove(); renderAll(); toast('已撤下，空位让给别人啦', 'ok'); }
-  else { await loadWishes(true); renderAll(); }
+  const w = wishes.find(x => x.position === pos);
+  if (!w) { closeModal(); return toast('这颗球已经不在了', 'err'); }
+  // 先关弹窗再发请求，避免按钮被重复点
+  const nick = w.nickname;
+  closeModal();
+  const ok = await saveWishes({ type: 'del', nickname: nick });
+  if (ok) {
+    wishes = wishes.filter(x => x.nickname !== nick && x.code !== w.code);
+    cancelMove(); renderAll();
+    toast(`「${nick}」的球已撤下，空位让给别人啦`, 'ok');
+  } else {
+    await loadWishes(true); renderAll();
+  }
 }
 
 /* ========== 换位置 ========== */
 function beginMove(pos) {
+  const w = wishes.find(x => x.position === pos);
+  if (!w) return toast('这颗球已经不在了，先刷新', 'err');
   movingFrom = pos;
   $('moveBar').classList.add('on');
   closeModal();
   renderTree();
-  toast('搬家模式：点闪烁的空位，把球放过去', 'ok');
+  toast(`搬家模式：「${w.nickname}」点一个闪烁的空位放过去`, 'ok');
 }
 function cancelMove() {
   movingFrom = -1;
   $('moveBar').classList.remove('on');
   renderTree();
 }
+
+/* 挂祝福时先自己挑一个空位 */
+function chooseSlot(pos) {
+  if (movingFrom >= 0) return;          // 搬家模式优先
+  if (wishes.some(w => w.position === pos)) return toast('那儿已经有球了，选个空位');
+  pickSlot = pos;
+  const box = $('fSlot');
+  if (box) box.value = `第 ${pos + 1} 号位（第 ${rowOf(pos) + 1} 层）`;
+  const hint = $('slotHint');
+  if (hint) hint.textContent = `已选第 ${pos + 1} 号位，可以挂了`;
+  renderTree();
+}
+function rowOf(pos) {
+  let acc = 0;
+  for (let i = 0; i < ROWS.length; i++) { acc += ROWS[i]; if (pos < acc) return i; }
+  return ROWS.length - 1;
+}
 async function dropHere(to) {
   if (movingFrom < 0) return;
   const w = wishes.find(x => x.position === movingFrom);
-  if (!w) { cancelMove(); return; }
-  if (!me || me.nick !== w.nickname) { authForm('move2', movingFrom, '换位置也要验证哦'); return; }
-  if (wishes.some(x => x.position === to)) { toast('那儿已经有球了，换个空位', 'err'); return; }
-  const from = w.position;
-  w.position = to;
-  if (wishes.some(x => x.position === from && x !== w)) { w.position = from; toast('那儿刚被别人占了，位置没变', 'err'); }
+  if (!w) { cancelMove(); return toast('这颗球已经不在了', 'err'); }
+  // 没验证过就先验证，验证完继续挪
+  if (!me || me.nick !== w.nickname || me.code !== w.code) {
+    return askAuth('move2', w.position);
+  }
+  if (wishes.some(x => x.position === to)) return toast('那儿已经有球了，换个空位', 'err');
+
+  const nickname = w.nickname;
   movingFrom = -1;
   $('moveBar').classList.remove('on');
-  const ok = await saveWishes();
-  if (!ok) { w.position = from; await loadWishes(true); }
-  renderAll();
-  if (ok) toast('挪好啦 🎄', 'ok');
+  const ok = await saveWishes({ type: 'move', nickname, position: to });
+  if (ok) {
+    const cur = wishes.find(x => x.nickname === nickname);
+    if (cur) cur.position = to;
+    renderAll();
+    toast(`挪好啦，「${nickname}」现在在第 ${to + 1} 号位 🎄`, 'ok');
+  } else {
+    await loadWishes(true); renderAll();
+  }
 }
 
 /* ========== 改内容 / 颜色 / 头像 ========== */
 function openEditor(pos) {
   const w = wishes.find(x => x.position === pos);
+  if (!w) return toast('这颗球已经不在了，先刷新', 'err');
   $('mTitle').textContent = '✨ 修改我的球';
   $('mBody').innerHTML = `
-    <p><b>${esc(w.nickname)}</b>　第 ${pos + 1} 号位</p>
+    <p class="tip" style="margin:0 0 6px">第 ${pos + 1} 号位　昵称也可以改</p>
+    <input type="text" id="eNick" maxlength="10" placeholder="昵称" value="${esc(w.nickname)}">
     <input type="text" id="eMsg" maxlength="40" placeholder="祝福内容" value="${esc(w.message)}">
     <p class="tip" style="margin:10px 0 6px">换个颜色</p>
     <div class="picker" id="eColor"></div>
@@ -514,27 +633,45 @@ function openEditor(pos) {
 }
 async function execEdit(pos) {
   const w = wishes.find(x => x.position === pos);
+  if (!w) return toast('这颗球已经不在了，先刷新', 'err');
+  const oldNick = w.nickname;
+  const newNick = $('eNick').value.trim();
   const msg = $('eMsg').value.trim();
   if (!msg) return toast('祝福内容不能为空');
+  if (!newNick) return toast('昵称不能为空');
+
+  // 本地先改好，合并时会以昵称匹配提交
+  w.nickname = newNick;
   w.message = msg;
   w.color = $('mBody')._c();
   w.avatar = $('mBody')._a();
-  const ok = await saveWishes();
-  if (ok) { closeModal(); renderAll(); toast('改好啦 ✨', 'ok'); }
-  else { await loadWishes(true); renderAll(); }
+  if (me && me.nick === oldNick) me.nick = newNick;
+
+  closeModal();
+  const ok = await saveWishes({ type: 'edit', nickname: oldNick, newNickname: newNick });
+  if (ok) {
+    renderAll();
+    if (me) showMyWishes();
+    toast('改好啦 ✨', 'ok');
+  } else {
+    await loadWishes(true); renderAll();
+    w.nickname = oldNick;         // 冲突或失败，回滚本地显示
+    if (me) me.nick = oldNick;
+  }
 }
 
 /* ========== 我挂的球 ========== */
-function showMyWishes() {
-  if (!hasToken()) return toast('先保存 GitHub Token');
+function showMyWishes(silent) {
+  if (!hasToken()) return silent ? null : toast('先保存 GitHub Token');
   const nick = $('admNick').value.trim();
   const code = $('admCode').value.trim();
-  if (!nick || !/^\d{8}$/.test(code)) return toast('填昵称和 8 位数字验证码');
+  if (!nick || !/^\d{8}$/.test(code)) return silent ? null : toast('填昵称和 8 位数字验证码');
   const mine = wishes.filter(w => w.nickname === nick && w.code === code);
   me = { nick, code };
   const box = $('myList');
   if (!mine.length) {
-    box.innerHTML = '<p class="tip err">没找到：昵称或验证码不对，或者这颗球已经被撤下了。</p>';
+    box.innerHTML = silent ? '<p class="tip err">验证码还没验证，输入后就能管理这颗球。</p>'
+                          : '<p class="tip err">没找到：昵称或验证码不对，或者这颗球已经被撤下了。</p>';
     return;
   }
   box.innerHTML = mine.map(w => `
@@ -542,9 +679,9 @@ function showMyWishes() {
       <div><b>${w.avatar} ${esc(w.nickname)}</b>　第 ${w.position + 1} 号位<br>
       <small>${isOpen() ? esc(w.message) : '🔒 ' + esc(w.message.slice(0, 4)) + '****（零点揭晓）'}</small></div>
       <div class="acts">
-        <button class="bBlue" onclick="openEditor(${w.position})">改内容/样式</button>
+        <button class="bBlue" onclick="askAuth('edit',${w.position})">改内容/昵称</button>
         <button class="bBlue" onclick="beginMove(${w.position})">换位置</button>
-        <button class="bRed" onclick="confirmDel(${w.position})">撤下</button>
+        <button class="bRed" onclick="askAuth('delConfirm',${w.position})">🗑 撤下</button>
       </div>
     </div>`).join('');
 }
@@ -556,24 +693,33 @@ async function addWish() {
   const message = $('fMsg').value.trim();
   const code = $('fCode').value.trim();
   if (!nickname || !message || !code) return toast('昵称、祝福、验证码都要填');
-  if (!/^\d{8}$/.test(code)) return toast('验证码必须是 8 位数字');
-  if (!/^\d{8}$/.test(code) || /\D/.test(code)) return toast('验证码只能是数字，刚好 8 位');
+  if (!/^\d{8}$/.test(code)) return toast('验证码只能是数字，刚好 8 位');
 
   const ok = await loadWishes(true);   // 先拿最新的，避免占别人的位
   if (!ok) return toast('连不上 Gist，先别挂，刷新试试', 'err');
-  if (wishes.some(w => w.nickname === nickname)) return toast('这个昵称已经在树上了，换一个或去下面「管理我的球」', 'err');
-  const free = [];
-  for (let i = 0; i < TOTAL; i++) if (!wishes.some(w => w.position === i)) free.push(i);
-  if (!free.length) return toast('21 个位置全满了，明年再来吧 🎄');
+
+  // 同一个昵称不能重复挂球：直接引导去验证后修改 / 换位置 / 撤下
+  const exist = wishes.find(w => w.nickname === nickname);
+  if (exist) {
+    me = { nick: nickname, code };   // 这次填的验证码直接带进管理区，省得再输一遍
+    $('admNick').value = nickname;
+    $('admCode').value = code;
+    showMyWishes(true);
+    return toast(`「${nickname}」已经在第 ${exist.position + 1} 号位了，验证后就能改内容、换位置或撤下`, 'err');
+  }
+
+  const pos = pickSlot;
+  if (!Number.isInteger(pos) || pos < 0 || pos >= TOTAL) return toast('先在树上点一个空位再挂');
+  if (wishes.some(w => w.position === pos)) return toast('这个位置刚被别人占了，重新选一个空位', 'err');
 
   wishes.push({ nickname, message, code, color: pickColor, avatar: pickAva,
-                position: free[Math.floor(Math.random() * free.length)], at: new Date().toISOString() });
+                position: pos, at: new Date().toISOString() });
   me = { nick: nickname, code };
-  const saved = await saveWishes();
-  if (!saved) { await loadWishes(true); renderAll(); return; }
+  const saved = await saveWishes({ type: 'add', nickname, position: pos });
+  if (!saved) { wishes = wishes.filter(w => w.nickname !== nickname); await loadWishes(true); renderAll(); return; }
   $('fNick').value = ''; $('fMsg').value = ''; $('fCode').value = '';
   renderAll();
-  toast(isOpen() ? '挂好啦，已经亮在树上 ✨' : '挂好啦！零点大家一起看你写的 🎁', 'ok');
+  toast(isOpen() ? `挂好啦，在第 ${pos + 1} 号位亮着 ✨` : `挂好啦！第 ${pos + 1} 号位，零点一起看你写的 🎁`, 'ok');
 }
 
 /* ========== 总渲染 ========== */
@@ -592,7 +738,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
   renderAll();
   setInterval(async () => {
     if (document.hidden || movingFrom >= 0) return;
-    if (await loadWishes(true)) renderTree();
+    if (await loadWishes(true)) { renderTree(); if (me) showMyWishes(true); }
   }, 60000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) loadWishes(true).then(r => { if (r) renderTree(); });
