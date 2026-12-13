@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎄 2026 圣诞祝福树</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --gold: #ffd75e;
+    --green: #2e7d4f;
+    --red: #e53935;
+  }
+
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    background: radial-gradient(ellipse at top, #163a5f 0%, #0b1b30 55%, #050d18 100%);
+    color: #eaf2ff;
+    padding: 20px;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 215, 94, 0.25);
+    border-radius: 16px;
+    padding: 24px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 30px;
+    color: var(--gold);
+    text-shadow: 0 0 18px rgba(255, 215, 94, 0.45);
+    margin-bottom: 6px;
+    animation: fadeIn 1s ease;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 14px;
+    color: #9fb6d4;
+    margin-bottom: 20px;
+  }
+
+  .card {
+    padding: 18px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    margin-bottom: 22px;
+    transition: box-shadow .3s ease, transform .3s ease;
+  }
+  .card:hover { box-shadow: 0 4px 18px rgba(0,0,0,.3); }
+
+  h2 {
+    font-size: 17px;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+
+  /* ---------- 倒计时 ---------- */
+  .countdown-box { text-align: center; }
+  .countdown {
+    font-size: 40px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 0 0 20px rgba(255, 215, 94, .5);
+    margin: 8px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: bold;
+  }
+  .pill-locked { background: rgba(229,57,53,.18); color: #ff9e9b; border: 1px solid rgba(229,57,53,.5); }
+  .pill-open   { background: rgba(46,125,79,.25); color: #9df0b8; border: 1px solid rgba(46,125,79,.6); }
+
+  /* ---------- 表单 ---------- */
+  form { display: flex; flex-wrap: wrap; gap: 10px; }
+  .form-group { flex: 1; min-width: 200px; }
+  label { display: block; margin-bottom: 5px; font-size: 13px; color: #9fb6d4; }
+
+  input[type="text"], input[type="password"], textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 6px;
+    background: rgba(0,0,0,.25);
+    color: #fff;
+    font-size: 15px;
+    font-family: inherit;
+    transition: all .3s ease;
+  }
+  textarea { resize: vertical; min-height: 70px; }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px rgba(255, 215, 94, .25);
+  }
+
+  button {
+    padding: 10px 20px;
+    background: linear-gradient(135deg, #2e7d4f, #43a047);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    cursor: pointer;
+    align-self: flex-end;
+    transition: all .25s ease;
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.35); filter: brightness(1.1); }
+  button:active { transform: translateY(0); }
+  button.secondary { background: linear-gradient(135deg, #1f6f8b, #008cba); }
+  button.danger { background: linear-gradient(135deg, #b71c1c, #e53935); }
+
+  .hint { font-size: 12px; color: #8fa6c4; margin-top: 8px; line-height: 1.6; }
+
+  /* ---------- 圣诞树 ---------- */
+  .tree-wrap {
+    text-align: center;
+    padding: 10px 0 4px;
+    overflow-x: auto;
+  }
+  .tree { display: inline-block; min-width: 340px; }
+  .tree-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    animation: fadeIn .6s ease both;
+  }
+  .trunk {
+    width: 26px; height: 34px; margin: 0 auto;
+    background: linear-gradient(180deg, #8d5a2b, #5d3717);
+    border-radius: 0 0 4px 4px;
+  }
+  .stand {
+    width: 120px; height: 10px; margin: 0 auto;
+    background: #4a4a4a; border-radius: 6px;
+  }
+
+  .bauble {
+    position: relative;
+    width: 118px;
+    min-height: 92px;
+    padding: 10px 8px 8px;
+    border-radius: 50% 50% 46% 46%;
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.28), rgba(255,255,255,0) 55%), var(--c, #c62828);
+    box-shadow: inset 0 -6px 12px rgba(0,0,0,.3), 0 4px 12px rgba(0,0,0,.4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: transform .3s ease, box-shadow .3s ease;
+    animation: swing 3.6s ease-in-out infinite;
+  }
+  .bauble:hover { transform: translateY(-4px) scale(1.04); box-shadow: inset 0 -6px 12px rgba(0,0,0,.3), 0 8px 20px rgba(0,0,0,.5); }
+  .bauble::before {
+    content: "";
+    position: absolute;
+    top: -8px; left: 50%; transform: translateX(-50%);
+    width: 3px; height: 9px; background: rgba(255,255,255,.55);
+  }
+  .bauble::after {
+    content: "";
+    position: absolute;
+    top: -12px; left: 50%; transform: translateX(-50%);
+    width: 9px; height: 5px; border-radius: 2px;
+    background: var(--gold);
+  }
+  .bauble .cap {
+    width: 12px; height: 6px; border-radius: 2px 2px 0 0;
+    background: var(--gold); margin-bottom: 4px;
+  }
+  .b-nick {
+    font-size: 12px;
+    color: #fff8e1;
+    font-weight: bold;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .b-msg {
+    font-size: 11px;
+    line-height: 1.35;
+    color: #fff;
+    text-align: center;
+    word-break: break-word;
+    max-height: 46px;
+    overflow: hidden;
+  }
+  .bauble.empty {
+    background: rgba(255,255,255,.06);
+    border: 1px dashed rgba(255,215,94,.45);
+    box-shadow: none;
+    color: rgba(255,215,94,.75);
+    font-size: 12px;
+    animation: none;
+  }
+  .bauble.empty::after { background: rgba(255,255,255,.3); }
+  .bauble.locked .b-msg, .bauble.locked .b-nick { filter: blur(5px); user-select: none; }
+  .b-lock { font-size: 10px; color: #ffe082; margin-top: 3px; }
+
+  .star {
+    font-size: 46px;
+    line-height: 1;
+    text-shadow: 0 0 26px rgba(255, 215, 94, .9);
+    animation: glow 2.4s ease-in-out infinite;
+    margin-bottom: 6px;
+  }
+
+  /* ---------- 名单 ---------- */
+  .list { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip {
+    padding: 8px 12px;
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 8px;
+    font-size: 13px;
+    animation: slideIn .4s ease;
+  }
+  .chip b { color: var(--gold); }
+  .chip button {
+    padding: 2px 8px; font-size: 11px;
+    background: #e53935; margin-left: 8px;
+  }
+
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  /* ---------- 弹窗 ---------- */
+  .modal {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(3, 8, 18, .78);
+    z-index: 999;
+    justify-content: center; align-items: center;
+    padding: 20px;
+  }
+  .modal.show { display: flex; }
+  .modal-box {
+    max-width: 420px; width: 100%;
+    background: linear-gradient(160deg, #14304f, #0d1f36);
+    border: 1px solid rgba(255,215,94,.45);
+    border-radius: 14px;
+    padding: 26px;
+    text-align: center;
+    animation: pop .35s ease;
+  }
+  .modal-box .icon { font-size: 44px; margin-bottom: 10px; }
+  .modal-box h3 { color: var(--gold); font-size: 20px; margin-bottom: 10px; }
+  .modal-box p { font-size: 14px; line-height: 1.7; color: #cfe0f5; }
+  .modal-box .countdown { font-size: 30px; margin: 12px 0; }
+  .modal-box button { margin-top: 16px; }
+
+  #loading {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(5, 13, 24, .82);
+    z-index: 1000;
+    justify-content: center; align-items: center;
+  }
+  .spinner {
+    width: 42px; height: 42px;
+    border: 4px solid rgba(255,255,255,.18);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 12px;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%; bottom: 32px;
+    transform: translateX(-50%);
+    background: rgba(13, 31, 54, .96);
+    border: 1px solid rgba(255,215,94,.5);
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: 999px;
+    font-size: 14px;
+    z-index: 1100;
+    opacity: 0;
+    transition: opacity .3s ease, bottom .3s ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; bottom: 46px; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes glow { 0%,100% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.08); filter: brightness(1.25); } }
+  @keyframes swing { 0%,100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+  @keyframes pop { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
+
+  @media (max-width: 620px) {
+    body { padding: 10px; }
+    .container { padding: 16px; }
+    .form-group { min-width: 100%; }
+    button { align-self: stretch; }
+    .bauble { width: 96px; min-height: 78px; }
+    .b-msg { font-size: 10px; }
+    .countdown { font-size: 30px; }
+    .tree { min-width: 0; }
+    .tree-row { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎄 2026 圣诞祝福树</h1>
+  <p class="subtitle">每层挂 1→6 颗祝福球，平安夜零点整，全树点亮</p>
+
+  <!-- 倒计时 / 状态 -->
+  <div class="card countdown-box">
+    <span class="status-pill pill-locked" id="statusPill">加载中…</span>
+    <div class="countdown" id="countdown">--:--:--</div>
+    <p class="hint" id="statusText">正在校准时间…</p>
+  </div>
+
+  <!-- Token 设置 -->
+  <div class="card">
+    <h2>🔑 管理员设置（挂祝福需要）</h2>
+    <p class="hint" style="margin-top:0;margin-bottom:10px;">
+      读取不需要 Token，任何人打开都能看到空位；<b>写入祝福</b>需要 GitHub Personal Access Token（勾选 gist 权限）。
+      Token 只存在你自己的浏览器本地。
+    </p>
+    <input type="password" id="githubToken" placeholder="粘贴你的 GitHub Personal Access Token（ghp_...）">
+    <div class="toolbar" style="margin-top:10px;">
+      <button class="secondary" onclick="setGitHubToken()">保存 Token</button>
+      <button class="danger" onclick="clearGitHubToken()">清除 Token</button>
+      <span class="hint" id="tokenState"></span>
+    </div>
+  </div>
+
+  <!-- 挂祝福 -->
+  <div class="card">
+    <h2>🎁 挂一颗祝福球</h2>
+    <form id="wishForm">
+      <div class="form-group">
+        <label for="nickname">你的昵称</label>
+        <input type="text" id="nickname" maxlength="16" placeholder="比如：小鹿" required>
+      </div>
+      <div class="form-group" style="flex:2;">
+        <label for="message">祝福内容（60 字以内）</label>
+        <input type="text" id="message" maxlength="60" placeholder="比如：愿你新的一年平安喜乐，万事可期～" required>
+      </div>
+      <button type="submit">挂上圣诞树</button>
+    </form>
+    <p class="hint">圣诞树共 6 层，从上到下每层 1、2、3、4、5、6 个位置，一共 21 颗球，挂满就等平安夜啦！</p>
+  </div>
+
+  <!-- 圣诞树 -->
+  <div class="card">
+    <h2>🌟 祝福树（<span id="wishCount">0</span>/21 已挂）</h2>
+    <div class="tree-wrap">
+      <div class="tree" id="tree"></div>
+    </div>
+    <p class="hint" style="text-align:center;">
+      提示：<span id="treeTip">祝福内容在平安夜零点前是模糊的，谁也偷看不了</span>
+    </p>
+  </div>
+
+  <!-- 名单 -->
+  <div class="card">
+    <h2>📋 已挂上的祝福（<span id="listCount">0</span>）</h2>
+    <div class="list" id="wishList"></div>
+  </div>
+</div>
+
+<!-- 锁定弹窗 -->
+<div class="modal" id="lockModal">
+  <div class="modal-box">
+    <div class="icon">🔒</div>
+    <h3>圣诞树还没到点亮时间</h3>
+    <p>大家挂上的祝福都已经在树上了，但要等到<br><b>2026 年 12 月 24 日 00:00:00</b><br>平安夜零点，全树才会一起亮起来。</p>
+    <div class="countdown" id="modalCountdown">--:--:--</div>
+    <p class="hint">在那之前，先去写一份自己的祝福挂上去吧 🎀</p>
+    <button onclick="closeModal()">我知道啦</button>
+  </div>
+</div>
+
+<!-- 加载遮罩 -->
+<div id="loading">
+  <div style="background:rgba(13,31,54,.96);padding:24px 28px;border-radius:12px;text-align:center;border:1px solid rgba(255,215,94,.4);">
+    <div class="spinner"></div>
+    <p style="font-size:14px;color:#cfe0f5;" id="loadingText">处理中…</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   配置区：换成你自己新建的 Gist 即可
+   ========================================================= */
+const GIST_ID = '替换为你的GistID';          // ← 新建 Gist 后把 ID 填这里
+const GIST_FILE = 'wishes.json';
+const GIST_URL = 'https://api.github.com/gists/' + GIST_ID;
+
+// 开树时间：2026-12-24 00:00:00（按瀏覽器本地时区）
+const OPEN_TIME = new Date(2026, 11, 24, 0, 0, 0).getTime();
+
+// 圣诞树结构：第 1 层 1 个，逐层 +1
+const ROW_SIZES = [1, 2, 3, 4, 5, 6];
+const TOTAL_SLOTS = ROW_SIZES.reduce((a, b) => a + b, 0); // 21
+
+const BAUBLE_COLORS = ['#c62828', '#1565c0', '#2e7d32', '#f9a825', '#8e24aa', '#00897b', '#ef6c00', '#ad1457'];
+
+/* =========================================================
+   状态
+   ========================================================= */
+let wishes = [];
+let GITHUB_TOKEN = '';
+
+/* ---------- 工具 UI ---------- */
+function showLoading(text) {
+  document.getElementById('loadingText').textContent = text || '处理中…';
+  document.getElementById('loading').style.display = 'flex';
+}
+function hideLoading() { document.getElementById('loading').style.display = 'none'; }
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+function colorOf(i) { return BAUBLE_COLORS[i % BAUBLE_COLORS.length]; }
+
+/* ---------- 开树判定 ---------- */
+function isOpen() { return Date.now() >= OPEN_TIME; }
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function diffParts(ms) {
+  let s = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(s / 86400); s %= 86400;
+  const h = Math.floor(s / 3600);  s %= 3600;
+  const m = Math.floor(s / 60);    s %= 60;
+  return { d, h, m, s };
+}
+function formatDiff(ms) {
+  const p = diffParts(ms);
+  return p.d > 0 ? `${p.d} 天 ${pad(p.h)}:${pad(p.m)}:${pad(p.s)}`
+                 : `${pad(p.h)}:${pad(p.m)}:${pad(p.s)}`;
+}
+
+/* ---------- Token ---------- */
+function setGitHubToken() {
+  const t = document.getElementById('githubToken').value.trim();
+  if (!t) { toast('请先粘贴 Token'); return; }
+  GITHUB_TOKEN = t;
+  localStorage.setItem('githubToken', t);
+  refreshTokenState();
+  toast('Token 已保存到本机');
+}
+function clearGitHubToken() {
+  GITHUB_TOKEN = '';
+  localStorage.removeItem('githubToken');
+  document.getElementById('githubToken').value = '';
+  refreshTokenState();
+  toast('Token 已清除');
+}
+function loadGitHubToken() {
+  const t = localStorage.getItem('githubToken');
+  if (t) {
+    GITHUB_TOKEN = t;
+    document.getElementById('githubToken').value = t;
+  }
+  refreshTokenState();
+}
+function refreshTokenState() {
+  const el = document.getElementById('tokenState');
+  el.innerHTML = GITHUB_TOKEN
+    ? '<span style="color:#9df0b8">已配置，可以挂祝福</span>'
+    : '<span style="color:#ffb74d">未配置，只能看，不能挂</span>';
+}
+
+/* ---------- Gist 读写 ---------- */
+function authHeaders(extra) {
+  const h = Object.assign({
+    'Accept': 'application/vnd.github.v3+json'
+  }, extra || {});
+  if (GITHUB_TOKEN) h['Authorization'] = 'token ' + GITHUB_TOKEN;
+  return h;
+}
+
+async function loadFromGist() {
+  if (!GIST_ID || GIST_ID.indexOf('替换') === 0) {
+    document.getElementById('statusText').textContent =
+      '还没配置 Gist ID：请把代码里的 GIST_ID 换成你新建的 Gist ID';
+    return false;
+  }
+  try {
+    const res = await fetch(GIST_URL, { headers: authHeaders() });
+    if (!res.ok) {
+      const t = await res.text();
+      console.error('Gist 读取失败', t);
+      document.getElementById('statusText').textContent =
+        `读取失败（${res.status}）：请检查 Gist ID 是否正确、是否为公开 Gist`;
+      return false;
+    }
+    const data = await res.json();
+    const file = data.files && data.files[GIST_FILE];
+    if (!file) {
+      document.getElementById('statusText').textContent =
+        `Gist 里找不到 ${GIST_FILE}，请在新建 Gist 时用这个文件名`;
+      return false;
+    }
+    let parsed = [];
+    try {
+      parsed = JSON.parse(file.content || '[]');
+    } catch (e) {
+      document.getElementById('statusText').textContent = 'Gist 内容不是合法 JSON，请检查 ' + GIST_FILE;
+      return false;
+    }
+    wishes = Array.isArray(parsed) ? parsed : [];
+    return true;
+  } catch (err) {
+    console.error(err);
+    document.getElementById('statusText').textContent = '网络异常，读取失败：' + err.message;
+    return false;
+  }
+}
+
+async function saveToGist() {
+  if (!GITHUB_TOKEN) { toast('请先配置 GitHub Token'); return false; }
+  try {
+    const res = await fetch(GIST_URL, {
+      method: 'PATCH',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        files: { [GIST_FILE]: { content: JSON.stringify(wishes, null, 2) } }
+      })
+    });
+    if (res.ok) return true;
+    const t = await res.text();
+    console.error('Gist 写入失败', t);
+    if (res.status === 401 || res.status === 403) {
+      toast('Token 无效或缺少 gist 权限（401/403）');
+    } else if (res.status === 404) {
+      toast('Gist 不存在，检查 GIST_ID');
+    } else {
+      toast(`保存失败：${res.status} ${res.statusText}`);
+    }
+    return false;
+  } catch (err) {
+    console.error(err);
+    toast('网络异常，保存失败：' + err.message);
+    return false;
+  }
+}
+
+/* ---------- 渲染 ---------- */
+function renderTree() {
+  const tree = document.getElementById('tree');
+  tree.innerHTML = '';
+  const open = isOpen();
+
+  // 树顶星星
+  const star = document.createElement('div');
+  star.className = 'star';
+  star.textContent = open ? '⭐' : '🌟';
+  star.title = open ? '平安夜快乐！' : '零点才会真正点亮';
+  tree.appendChild(star);
+
+  let idx = 0;
+  ROW_SIZES.forEach((size, rowIdx) => {
+    const row = document.createElement('div');
+    row.className = 'tree-row';
+    row.style.animationDelay = (rowIdx * 0.08) + 's';
+    for (let i = 0; i < size; i++) {
+      const w = wishes[idx];
+      const el = document.createElement('div');
+      if (w) {
+        el.className = 'bauble' + (open ? '' : ' locked');
+        el.style.setProperty('--c', colorOf(idx));
+        el.dataset.index = idx;
+        el.innerHTML =
+          `<div class="cap"></div>` +
+          `<div class="b-nick">${escapeHtml(w.nickname || '匿名')}</div>` +
+          `<div class="b-msg">${open ? escapeHtml(w.message || '') : '· · · · · ·'}</div>` +
+          (open ? '' : `<div class="b-lock">🔒 零点揭晓</div>`);
+        el.onclick = () => onBaubleClick(idx);
+      } else {
+        el.className = 'bauble empty';
+        el.innerHTML = `<div class="cap" style="background:rgba(255,255,255,.3)"></div>空位<br>等你来挂`;
+      }
+      row.appendChild(el);
+      idx++;
+    }
+    tree.appendChild(row);
+  });
+
+  const trunk = document.createElement('div');
+  trunk.className = 'trunk';
+  const stand = document.createElement('div');
+  stand.className = 'stand';
+  tree.appendChild(trunk);
+  tree.appendChild(stand);
+
+  document.getElementById('wishCount').textContent = wishes.length;
+  document.getElementById('treeTip').textContent = open
+    ? '祝福已全部揭晓，点一下球可以放大看 🎅'
+    : '祝福内容在平安夜零点前是模糊的，谁也偷看不了';
+}
+
+function renderList() {
+  const box = document.getElementById('wishList');
+  box.innerHTML = '';
+  const open = isOpen();
+  document.getElementById('listCount').textContent = wishes.length;
+
+  if (!wishes.length) {
+    box.innerHTML = '<p class="hint">树还是空的，第一个来挂祝福吧 🎀</p>';
+    return;
+  }
+  wishes.forEach((w, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.innerHTML =
+      `<span style="color:${colorOf(i)}">●</span> ` +
+      `<b>${escapeHtml(w.nickname || '匿名')}</b> ` +
+      `<span>${open ? escapeHtml(w.message || '') : '🔒 等待零点揭晓'}</span>` +
+      (GITHUB_TOKEN ? `<button class="danger" onclick="removeWish(${i})">删除</button>` : '');
+    box.appendChild(chip);
+  });
+}
+
+/* ---------- 交互 ---------- */
+function onBaubleClick(idx) {
+  const w = wishes[idx];
+  if (!w) return;
+  if (!isOpen()) { openLockModal(); return; }
+  toast(`${w.nickname}：${w.message}`);
+}
+function openLockModal() {
+  document.getElementById('lockModal').classList.add('show');
+  tick();
+}
+function closeModal() {
+  document.getElementById('lockModal').classList.remove('show');
+}
+
+async function removeWish(index) {
+  if (!GITHUB_TOKEN) { toast('需要 Token 才能删除'); return; }
+  const w = wishes[index];
+  if (!confirm(`确定撤下「${w.nickname}」的这条祝福吗？`)) return;
+  wishes.splice(index, 1);
+  showLoading('正在同步…');
+  const ok = await saveToGist();
+  hideLoading();
+  if (ok) { renderTree(); renderList(); toast('已撤下'); }
+  else { wishes.splice(index, 0, w); renderTree(); renderList(); }
+}
+
+document.getElementById('wishForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  if (!GITHUB_TOKEN) { toast('请先在上面配置 GitHub Token 再挂祝福'); return; }
+  const nickname = document.getElementById('nickname').value.trim();
+  const message = document.getElementById('message').value.trim();
+  if (!nickname || !message) { toast('昵称和祝福都要填哦'); return; }
+  if (wishes.length >= TOTAL_SLOTS) { toast('21 个位置都挂满啦，等零点开奖吧！'); return; }
+
+  const backup = wishes.slice();
+  wishes.push({ nickname, message, at: new Date().toISOString() });
+
+  showLoading('正在把祝福挂上树…');
+  const ok = await saveToGist();
+  hideLoading();
+
+  if (!ok) { wishes = backup; renderTree(); renderList(); return; }
+
+  document.getElementById('message').value = '';
+  renderTree();
+  renderList();
+  toast(isOpen() ? '挂好啦，祝福已经亮在树上 ✨' : '挂好啦！零点大家一起看你写的祝福 🎁');
+});
+
+/* ---------- 时钟 ---------- */
+function tick() {
+  const open = isOpen();
+  const pill = document.getElementById('statusPill');
+  const cd = document.getElementById('countdown');
+  const st = document.getElementById('statusText');
+  const modalCd = document.getElementById('modalCountdown');
+
+  if (open) {
+    pill.className = 'status-pill pill-open';
+    pill.textContent = '🎅 平安夜快乐，祝福已揭晓';
+    cd.textContent = 'MERRY CHRISTMAS';
+    st.textContent = '2026 年平安夜已到，树上的祝福全部可见';
+  } else {
+    pill.className = 'status-pill pill-locked';
+    pill.textContent = '🔒 未到开放时间';
+    cd.textContent = formatDiff(OPEN_TIME - Date.now());
+    st.textContent = '距离 2026-12-24 00:00:00 还有上面这段时间，点树上的球会提示等待';
+  }
+  if (document.getElementById('lockModal').classList.contains('show')) {
+    modalCd.textContent = formatDiff(OPEN_TIME - Date.now());
+  }
+}
+
+/* ---------- 初始化 ---------- */
+async function init() {
+  loadGitHubToken();
+  renderTree();
+  renderList();
+  tick();
+  setInterval(tick, 1000);
+  const ok = await loadFromGist();
+  if (ok) { renderTree(); renderList(); }
+  // 跨零点自动点亮
+  setTimeout(function check() {
+    renderTree(); renderList(); tick();
+    if (!isOpen()) setTimeout(check, 30000);
+  }, Math.max(1000, OPEN_TIME - Date.now() + 500));
+}
+init();
+</script>
+</body>
+</html>
