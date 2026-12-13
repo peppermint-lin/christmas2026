@@ -86,7 +86,7 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 <div class="busy" id="busy"><div class="spin"></div></div>
 
 <script>
-/* build 20261213k-refresh-bar */
+/* build 20261213l-poll-after-save */
 const GIST_ID='e795d1cd02bb6e7037eb69a650ac8aa2';
 const GITHUB_USER='peppermint-lin';
 const FILE='wishes.json';
@@ -117,6 +117,7 @@ const unlocked=()=>Date.now()>=UNLOCK_AT;
 
 let token=localStorage.getItem('xmas:token')||'';
 let wishes=[],selected=null,moving=null,auth=null,remoteWishes=null,lastError='',busyCount=0;
+let pollTimer=null; // 轮询定时器
 
 function setMsg(id,text,kind=''){const m=$(id);if(!text){m.hidden=true;m.textContent='';m.className='msg';return}m.hidden=false;m.textContent=text;m.className='msg'+(kind?' '+kind:'')}
 function setGlobal(text,kind=''){setMsg('globalMsg',text,kind)}
@@ -128,7 +129,7 @@ function openDialog(title,bodyBuilder){const d=$('dialog');d.innerHTML='';d.appe
 
 // 顶部刷新提示条
 function showRefreshBar(text){$('refreshText').textContent=text||'🎄 圣诞树更新中...';$('refreshBar').classList.add('on')}
-function hideRefreshBar(){setTimeout(()=>{$('refreshBar').classList.remove('on')},1500)}
+function hideRefreshBar(){setTimeout(()=>{$('refreshBar').classList.remove('on')},1200)}
 
 function renderPalettes(pickedAvatar,pickedColor){
   const av=$('avatarPalette'),co=$('colorPalette');av.innerHTML='';co.innerHTML='';
@@ -203,17 +204,18 @@ function parseWishes(data){
   return out;
 }
 function localSnapshot(){return wishes.map(w=>({name:w.name,text:w.text,code:w.code,avatar:w.avatar,color:w.color,position:w.position}))}
-function mergeWishes(local,remote){
-  const byPos=new Map();
-  remote.forEach(w=>byPos.set(w.position,w));
-  local.forEach(w=>{
-    const r=byPos.get(w.position);
-    if(!r)byPos.set(w.position,w);
-    else if(r.name===w.name&&r.code===w.code)byPos.set(w.position,w);
-    else byPos.set(w.position,w);
-  });
-  return[...byPos.values()].sort((a,b)=>a.position-b.position);
+
+// 比较两个 wish 数组是否"实质相同"（按 position 排序后逐个比关键字段）
+function wishesEqual(a,b){
+  if(a.length!==b.length)return false;
+  const sa=[...a].sort((x,y)=>x.position-y.position);
+  const sb=[...b].sort((x,y)=>x.position-y.position);
+  for(let i=0;i<sa.length;i++){
+    if(sa[i].position!==sb[i].position||sa[i].name!==sb[i].name||sa[i].text!==sb[i].text||sa[i].avatar!==sb[i].avatar||sa[i].color!==sb[i].color)return false;
+  }
+  return true;
 }
+
 async function readRemote(){
   const r=await fetch(RAW+Date.now(),{cache:'no-store'});
   if(!r.ok)throw new Error('读取失败（HTTP '+r.status+'）');
@@ -227,38 +229,76 @@ async function reload(silent){
   }
 }
 
-// 带顶部刷新条提示的提交
-async function commitWithRefresh(mutate,okText){
+// ===== 核心：提交后轮询等待 CDN 更新 =====
+function startPollForUpdate(expectedWishes, okText){
+  // 停止之前的轮询
+  if(pollTimer)clearTimeout(pollTimer);
+  
+  showRefreshBar('🎄 圣诞树更新中...');
+  
+  let attempts=0;
+  const MAX_ATTEMPTS=15; // 最多轮询 15 次（约 30 秒）
+  const INTERVAL=2000;   // 每 2 秒查一次
+  
+  function poll(){
+    attempts++;
+    readRemote().then(remote=>{
+      // 检查远程数据是否和预期一致
+      if(wishesEqual(remote, expectedWishes)){
+        // ✅ CDN 已更新！
+        remoteWishes=remote;
+        wishes=remote.map(w=>({...w}));
+        renderTree();renderManage();updatePickUI();
+        $('refreshText').textContent='✅ 树上已刷新！';
+        setTimeout(()=>{hideRefreshBar();notify(okText||'已保存','ok')},1000);
+        pollTimer=null;
+      } else if(attempts >= MAX_ATTEMPTS){
+        // 超时了，用预期数据强制刷新（可能 CDN 还没更新但本地先显示）
+        wishes=expectedWishes.map(w=>({...w}));
+        renderTree();renderManage();updatePickUI();
+        $('refreshText').textContent='✅ 已保存（CDN 可能还需几秒）';
+        setTimeout(()=>{hideRefreshBar();notify(okText||'已保存，树上已按本地显示','ok')},1000);
+        pollTimer=null;
+      } else {
+        // 还没更新，继续等
+        pollTimer=setTimeout(poll, INTERVAL);
+      }
+    }).catch(()=>{
+      // 读取失败，重试
+      if(attempts >= MAX_ATTEMPTS){
+        $('refreshText').textContent='⚠️ 网络读取失败，请手动刷新';
+        setTimeout(()=>{hideRefreshBar();notify('保存成功但自动刷新失败，请稍后刷新页面看最新','err')},1000);
+        pollTimer=null;
+      } else {
+        pollTimer=setTimeout(poll, INTERVAL);
+      }
+    });
+  }
+  
+  // 首次延迟 1.5 秒再开始轮询（给 CDN 一点时间）
+  pollTimer=setTimeout(poll, 1500);
+}
+
+// 带轮询的提交
+async function commitWithPoll(mutate,okText){
   if(!canWrite())return false;
   // 先拿最新远程数据
   let base=[];
   try{base=await readRemote()}catch(e){base=wishes.map(w=>({...w}));}
   wishes=base.map(w=>({...w}));
   mutate();
-  const toWrite=localSnapshot();
+  const expectedWishes=localSnapshot(); // 这就是我们期望写入后的最终状态
+  const toWrite=expectedWishes;
   try{
     busy(true);
-    showRefreshBar('🎄 圣诞树更新中...');
     const body={files:{}};body.files[FILE]={content:JSON.stringify(toWrite,null,2)};
     const r=await fetch(API,{method:'PATCH',headers:{Authorization:'token '+clean(token),Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok){let d='';try{d=await r.text()}catch{}throw new Error(d||('写入失败 HTTP '+r.status))}
-    // 写入成功后等 1.5 秒让 CDN 更新，然后读取并刷新树
-    await new Promise(r=>setTimeout(r,1500));
-    try{
-      const fresh=await readRemote();
-      remoteWishes=fresh;wishes=fresh.map(w=>({...w}));
-      renderTree();renderManage();updatePickUI();
-      $('refreshText').textContent='✅ 树上已刷新！';
-      setTimeout(()=>{hideRefreshBar();notify(okText||'已保存','ok')},800);
-    }catch(e){
-      // 读取新数据失败，用写入的数据刷新
-      renderTree();renderManage();updatePickUI();
-      $('refreshText').textContent='✅ 已保存（稍后刷新看最新）';
-      setTimeout(()=>{hideRefreshBar();notify(okText||'已保存','ok')},800);
-    }
+    // PATCH 成功 → 圆形进度条结束 → 开始轮询
+    notify(okText||'已保存，等待树上刷新...','ok');
+    startPollForUpdate(expectedWishes, okText||'已保存');
     return true;
   }catch(e){
-    hideRefreshBar();
     notify('保存失败：'+e.message,'err');return false;
   }finally{busy(false)}
 }
@@ -274,7 +314,7 @@ async function hang(){
   const conflict=byName(name);if(conflict){notify(`"${name}"已经挂在第 ${displayNo(conflict.position)} 号位，请填写验证码后在下方修改内容、换位置或撤下`,'err');return}
   if(at(p)){setPick('这个位置刚被别人挂上了，请另选一个空位','err');reload(true);return}
   const avatar=normAvatar($('avatar').value),color=clean($('color').value)||'#e03131';
-  await commitWithRefresh(()=>{wishes.push({name,text,code,avatar,color,position:p})},`已挂到第 ${displayNo(p)} 号位`);
+  await commitWithPoll(()=>{wishes.push({name,text,code,avatar,color,position:p})},`已挂到第 ${displayNo(p)} 号位`);
   clearForm();clearPick();
 }
 
@@ -297,7 +337,7 @@ function startEdit(w){
       const other=byName(nn);if(other&&other.position!==w.position){notify(`"${nn}"已经挂在第 ${displayNo(other.position)} 号位`,'err');return}
       const tt=clean(t.value);if(!tt){notify('祝福内容不能为空','err');return}
       close();
-      if(await commitWithRefresh(()=>{const cur=at(w.position);if(!cur||cur.name!==w.name||cur.code!==w.code){throw new Error('验证码或昵称不匹配，未修改')}cur.name=nn;cur.text=tt;cur.avatar=av;cur.color=co},'已修改'))auth={name:nn,code:w.code};
+      if(await commitWithPoll(()=>{const cur=at(w.position);if(!cur||cur.name!==w.name||cur.code!==w.code){throw new Error('验证码或昵称不匹配，未修改')}cur.name=nn;cur.text=tt;cur.avatar=av;cur.color=co},'已修改'))auth={name:nn,code:w.code};
     };
   });
 }
@@ -314,7 +354,7 @@ function askRemove(w){
     d.appendChild(el('p','empty','撤下后这条祝福会从树上消失。'));
     const b=el('div','actions');const ok=el('button','btn-red','确认撤下'),cancel=el('button','btn-gray','再想想');b.appendChild(ok);b.appendChild(cancel);d.appendChild(b);
     cancel.onclick=closeDialog;
-    ok.onclick=async()=>{closeDialog();const p=w.position;if(await commitWithRefresh(()=>{const cur=at(p);if(!cur||cur.name!==auth.name||cur.code!==auth.code){throw new Error('验证码不匹配，未撤下')}wishes=wishes.filter(x=>x.position!==p)},`第 ${displayNo(p)} 号位已撤下`))renderManage()};
+    ok.onclick=async()=>{closeDialog();const p=w.position;if(await commitWithPoll(()=>{const cur=at(p);if(!cur||cur.name!==auth.name||cur.code!==auth.code){throw new Error('验证码不匹配，未撤下')}wishes=wishes.filter(x=>x.position!==p)},`第 ${displayNo(p)} 号位已撤下`))renderManage()};
   });
 }
 
@@ -346,7 +386,7 @@ function handleTreeTap(p){
       d.appendChild(el('p',null,`把第 ${displayNo(m.position)} 号位（"${esc(m.name)}"）挪到第 ${displayNo(s)} 号位？`));
       const b=el('div','actions');const ok=el('button','btn-green','确认挪过去'),cancel=el('button','btn-gray','取消');b.appendChild(ok);b.appendChild(cancel);d.appendChild(b);
       cancel.onclick=()=>{closeDialog();cancelMove()};
-      ok.onclick=async()=>{closeDialog();if(await commitWithRefresh(()=>{const cur=at(m.position);if(!cur||cur.name!==m.name||cur.code!==m.code){throw new Error('验证码不匹配，未换位置')}cur.position=s},`已换到第 ${displayNo(s)} 号位`))cancelMove()};
+      ok.onclick=async()=>{closeDialog();if(await commitWithPoll(()=>{const cur=at(m.position);if(!cur||cur.name!==m.name||cur.code!==m.code){throw new Error('验证码不匹配，未换位置')}cur.position=s},`已换到第 ${displayNo(s)} 号位`))cancelMove()};
     });
     return;
   }
