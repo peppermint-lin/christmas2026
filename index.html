@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>2026 圣诞祝福树</title>
+<title>柴米的 2026 圣诞祝福树</title>
 <style>
 :root{--gold:#ffd43b;--red:#e03131;--blue:#1c7ed6;--green:#37b24d;--panel:rgba(255,255,255,.08)}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;color:#fff;background:radial-gradient(circle at 50% 15%,#173b63,#07101e 70%);min-height:100vh;padding:24px 16px 40px}
@@ -226,7 +226,7 @@ function renderManage(){
   mine.forEach(w=>box.appendChild(manageRow(w)));
 }
 
-function canWrite(){if(!clean(token)){notify('请先填写共用访问码','err');return false}return true}
+function canWrite(){if(!clean(token)){alertDialog('请先填写共用访问码','err');return false}return true}
 function parseWishes(data){
   let list=Array.isArray(data)?data:(data&&Array.isArray(data.wishes)?data.wishes:[]);
   list=list.map(w=>{
@@ -329,9 +329,9 @@ function clearForm(){$('name').value='';$('code').value='';$('text').value='';$(
 async function hang(){
   if(selected===null){setPick('先点一颗虚线空位，选中后这里会显示它的编号','err');return}
   const p=selected,name=clean($('name').value),text=clean($('text').value),code=clean($('code').value);
-  if(!name){notify('请填昵称','err');return}
-  if(!text){notify('请填祝福内容','err');return}
-  if(!codeOk(code)){notify('删除验证码要是 8 位数字','err');return}
+  if(!name){alertDialog('请填昵称','err');return}
+  if(!text){alertDialog('请填祝福内容','err');return}
+  if(!codeOk(code)){alertDialog('删除验证码要是 8 位数字','err');return}
   const conflict=byName(name);
   // ★ 改动3：弹窗提示而非底部消息
   if(conflict){alertDialog('昵称已存在',`"${esc(name)}"已经挂在第 ${displayNo(conflict.position)} 号位，请填写验证码后在下方管理区修改内容、换位置或撤下。`);return}
@@ -342,7 +342,7 @@ async function hang(){
 }
 
 function startEdit(w){
-  if(!auth||auth.name!==w.name||auth.code!==w.code){notify('请先在下面填写昵称和验证码','err');return}
+  if(!auth||auth.name!==w.name||auth.code!==w.code){alertDialog('请先在下面填写昵称和验证码','err');return}
   openDialog('改内容',d=>{
     const n=el('input');n.value=w.name;n.maxLength=10;
     let av=w.avatar||'🍬',co=colorOf(w);
@@ -356,9 +356,9 @@ function startEdit(w){
     const b=el('div','actions');const ok=el('button','btn-green','保存修改'),cancel=el('button','btn-gray','取消');b.appendChild(ok);b.appendChild(cancel);d.appendChild(b);
     const close=()=>closeDialog();cancel.onclick=close;
     ok.onclick=async()=>{
-      const nn=clean(n.value);if(!nn){notify('昵称不能为空','err');return}
-      const other=byName(nn);if(other&&other.position!==w.position){notify(`"${nn}"已经挂在第 ${displayNo(other.position)} 号位`,'err');return}
-      const tt=clean(t.value);if(!tt){notify('祝福内容不能为空','err');return}
+      const nn=clean(n.value);if(!nn){alertDialog('昵称不能为空','err');return}
+      const other=byName(nn);if(other&&other.position!==w.position){alertDialog(`"${nn}"已经挂在第 ${displayNo(other.position)} 号位`,'err');return}
+      const tt=clean(t.value);if(!tt){alertDialog('祝福内容不能为空','err');return}
       closeDialog();
       const success=await commitDirect(()=>{
         const cur=at(w.position);
@@ -372,14 +372,14 @@ function startEdit(w){
 }
 
 function startMove(w){
-  if(!auth||auth.name!==w.name||auth.code!==w.code){notify('请先在下面填写昵称和验证码','err');return}
+  if(!auth||auth.name!==w.name||auth.code!==w.code){alertDialog('请先在下面填写昵称和验证码','err');return}
   moving={position:w.position,name:w.name,code:w.code};clearPick();renderTree();renderManage();
-  notify(`换位置：现在点一个新的空位，把第 ${displayNo(w.position)} 号位（"${w.name}"）挪过去。点原位置或取消都不动。`,'');
+  alertDialog(`换位置：现在点一个新的空位，把第 ${displayNo(w.position)} 号位（"${w.name}"）挪过去。点原位置或取消都不动。`,'');
 }
 function cancelMove(){moving=null;renderTree();renderManage();notify('已取消换位置','')}
 
 function askRemove(w){
-  if(!auth||auth.name!==w.name||auth.code!==w.code){notify('请先在下面填写昵称和验证码','err');return}
+  if(!auth||auth.name!==w.name||auth.code!==w.code){alertDialog('请先在下面填写昵称和验证码','err');return}
   openDialog('撤下祝福',d=>{
     d.appendChild(el('p',null,`确认把第 ${displayNo(w.position)} 号位"${esc(w.name)}"的祝福撤下吗？`));
     d.appendChild(el('p','empty','撤下后这条祝福会从树上消失。'));
@@ -422,7 +422,7 @@ function handleTreeTap(p){
   const s=slotOf(p);if(s===null)return;
   if(moving){
     if(s===moving.position){cancelMove();return}
-    if(at(s)){notify('那个位置已经有球了，请选虚线空位','err');return}
+    if(at(s)){alertDialog('那个位置已经有球了，请选虚线空位','err');return}
     const m=moving;
     openDialog('确认换位置',d=>{
       d.appendChild(el('p',null,`把第 ${displayNo(m.position)} 号位（"${esc(m.name)}"）挪到第 ${displayNo(s)} 号位？`));
@@ -455,10 +455,10 @@ $('hang').onclick=hang;
 $('cancelPick').onclick=clearPick;
 $('verify').onclick=()=>{
   const n=clean($('mName').value),c=clean($('mCode').value);
-  if(!n||!codeOk(c)){notify('昵称和 8 位验证码都填对后再验证','err');return}
+  if(!n||!codeOk(c)){alertDialog('昵称和 8 位验证码都填对后再验证','err');return}
   const w=byName(n);
   if(!w){auth={name:n,code:c};renderManage();notify(`"${n}"目前没有挂球，验证信息已记住`,'ok');return}
-  if(w.code!==c){auth=null;renderManage();notify('验证码不对，不能管理"'+n+'"的球','err');return}
+  if(w.code!==c){auth=null;renderManage();alertDialog('验证码不对，不能管理"'+n+'"的球','err');return}
   auth={name:w.name,code:w.code};renderManage();notify(`已验证"${w.name}"，可以改、换、撤了`,'ok');
 };
 $('tree').addEventListener('click',e=>{
