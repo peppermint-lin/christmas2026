@@ -15,11 +15,23 @@ label{display:block;font-size:13px;color:#b8cde3;margin:8px 0 4px}.hint{font-siz
 input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:10px 12px;border:1px solid rgba(255,255,255,.25);border-radius:10px;color:#fff;background:rgba(255,255,255,.1);outline:none}input:focus,select:focus,textarea:focus{border-color:#ffd43b}textarea{min-height:64px;resize:vertical}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}button{border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:700;color:#fff;background:#2b78e4;transition:.2s}button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:not-allowed}.btn-red{background:var(--red)}.btn-green{background:var(--green)}.btn-gray{background:#526274}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .msg{margin:10px 0 0;padding:10px;border-radius:10px;background:rgba(255,212,59,.14);color:#ffe89b;font-size:13px}.msg.err{background:rgba(224,49,49,.18);color:#ffc9c9}.msg.ok{background:rgba(55,178,77,.18);color:#c7f3ce}
-.tree{display:flex;flex-direction:column;align-items:center;padding:10px 0 6px}.layer{display:flex;gap:10px;justify-content:center;margin:6px 0}.ball{width:64px;height:64px;border-radius:50%;border:2px dashed rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#dce8f4;display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;font-size:11px;cursor:pointer;position:relative;transition:.15s}.ball:hover{transform:scale(1.06)}.ball.filled{border-style:solid}.ball.selected{border-color:#ffd43b;box-shadow:0 0 0 3px rgba(255,212,59,.25),0 0 20px rgba(255,212,59,.35)}.ball.moving{cursor:crosshair}.ball .num{font-size:10px;color:#a9c7e8}.ball .ava{font-size:22px;line-height:1}.ball .nm{font-size:10px;max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.star{font-size:42px;color:gold;text-shadow:0 0 18px gold}.trunk{width:34px;height:45px;background:linear-gradient(#8b5a2b,#5c3517);border-radius:6px 6px 0 0}.pot{width:76px;height:18px;background:#6b3d20;border-radius:3px 3px 12px 12px}
+.tree{display:flex;flex-direction:column;align-items:center;padding:10px 0 6px;position:relative}.layer{display:flex;gap:10px;justify-content:center;margin:6px 0;position:relative}.ball{width:64px;height:64px;border-radius:50%;border:2px dashed rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#dce8f4;display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;font-size:11px;cursor:pointer;position:relative;transition:.15s}.ball:hover{transform:scale(1.06)}.ball.filled{border-style:solid}.ball.selected{border-color:#ffd43b;box-shadow:0 0 0 3px rgba(255,212,59,.25),0 0 20px rgba(255,212,59,.35)}.ball.moving{cursor:crosshair}.ball .num{font-size:10px;color:#a9c7e8}.ball .ava{font-size:22px;line-height:1}.ball .nm{font-size:10px;max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 装饰元素 */
+.tree-deco{position:absolute;font-size:20px;pointer-events:none;animation:swing 3s ease-in-out infinite;transform-origin:top center}
+@keyframes swing{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+.tree-deco.bell1{top:60px;left:calc(50% - 140px);animation-delay:0s}
+.tree-deco.bell2{top:120px;left:calc(50% + 110px);animation-delay:.7s}
+.tree-deco.bell3{top:180px;left:calc(50% - 160px);animation-delay:1.4s}
+.tree-deco.leaf1{top:90px;left:calc(50% + 100px);font-size:16px}
+.tree-deco.leaf2{top:150px;left:calc(50% - 120px);font-size:16px}
+.tree-deco.leaf3{top:220px;left:calc(50% + 130px);font-size:16px}
+.tree-deco.leaf4{top:250px;left:calc(50% - 180px);font-size:14px}
+.star{font-size:42px;color:gold;text-shadow:0 0 18px gold;animation:twinkle 1.5s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.7;transform:scale(1)}to{opacity:1;transform:scale(1.15)}}
+.trunk{width:34px;height:45px;background:linear-gradient(#8b5a2b,#5c3517);border-radius:6px 6px 0 0}.pot{width:76px;height:18px;background:#6b3d20;border-radius:3px 3px 12px 12px}
 .palette{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chip{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:10px;font-size:20px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff}.chip .sw{width:18px;height:18px;margin:0}.chip.on{border-color:#ffd43b;box-shadow:0 0 0 2px rgba(255,212,59,.35)}
 .legend{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#a9c7e8}.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:3px}
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.68);display:none;place-items:center;padding:18px;z-index:20}.mask.on{display:grid}.dialog{width:min(440px,100%);background:#10243b;border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:22px}.dialog h3{margin:0 0 10px;color:#ffd43b}.dialog p{margin:8px 0;line-height:1.6}.dialog .quote{background:rgba(255,255,255,.1);padding:12px;border-radius:10px;white-space:pre-wrap}
-/* 更新中：红黄渐变；完成：绿黄渐变 */
 .refresh-bar{position:fixed;top:0;left:0;right:0;color:#000;padding:10px 16px;text-align:center;font-weight:700;z-index:50;transform:translateY(-100%);transition:transform .3s;display:flex;align-items:center;justify-content:center;gap:8px}
 .refresh-bar.on{transform:translateY(0)}
 .refresh-bar.pending{background:linear-gradient(90deg,var(--red),var(--gold))}
@@ -89,7 +101,7 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 <div class="busy" id="busy"><div class="spin"></div></div>
 
 <script>
-/* build 20261213m-optimistic-update */
+/* build 20261213n-fix-remove-race-decorations */
 const GIST_ID='e795d1cd02bb6e7037eb69a650ac8aa2';
 const GITHUB_USER='peppermint-lin';
 const FILE='wishes.json';
@@ -130,11 +142,10 @@ function busy(on){busyCount=Math.max(0,busyCount+(on?1:-1));$('busy').classList.
 function closeDialog(){$('mask').classList.remove('on');$('dialog').innerHTML=''}
 function openDialog(title,bodyBuilder){const d=$('dialog');d.innerHTML='';d.appendChild(el('h3',null,title));bodyBuilder(d);$('mask').classList.add('on');return d}
 
-// 顶部刷新提示条：pending=红黄渐变, done=绿黄渐变
 function showRefreshBar(text, state='pending'){
   const bar=$('refreshBar');
   bar.className='refresh-bar on '+(state==='done'?'done':'pending');
-  $('refreshText').textContent=text||'🎄 圣诞树更新中...（已可查看最新状态，后台数据仍在更新，若需更改请等待）';
+  $('refreshText').textContent=text||'🎄 圣诞树更新中...';
 }
 function hideRefreshBar(){setTimeout(()=>{$('refreshBar').classList.remove('on')},1200)}
 
@@ -164,7 +175,19 @@ function updatePickUI(){
 function clearPick(){selected=null;renderTree();updatePickUI()}
 
 function renderTree(){
-  const t=$('tree');t.innerHTML='';let p=0;
+  const t=$('tree');t.innerHTML='';
+  // ★ 星星在顶部
+  t.appendChild(el('div','star','⭐'));
+  // 装饰：铃铛和树叶
+  t.appendChild(el('div','tree-deco bell1','🔔'));
+  t.appendChild(el('div','tree-deco bell2','🔔'));
+  t.appendChild(el('div','tree-deco bell3','🔔'));
+  t.appendChild(el('div','tree-deco leaf1','🍃'));
+  t.appendChild(el('div','tree-deco leaf2','🍃'));
+  t.appendChild(el('div','tree-deco leaf3','✨'));
+  t.appendChild(el('div','tree-deco leaf4','🎀'));
+  // 球层
+  let p=0;
   LAYERS.forEach(n=>{
     const row=el('div','layer');
     for(let j=0;j<n;j++,p++){
@@ -177,7 +200,7 @@ function renderTree(){
     }
     t.appendChild(row);
   });
-  t.appendChild(el('div','star','⭐'));t.appendChild(el('div','trunk'));t.appendChild(el('div','pot'));
+  t.appendChild(el('div','trunk'));t.appendChild(el('div','pot'));
 }
 
 function manageRow(w){
@@ -234,27 +257,28 @@ async function reload(silent){
   }
 }
 
-// ===== 乐观更新 + 后台静默校验 =====
+// ===== 修复竞态：轮询成功后用远程数据刷新本地 =====
 function startPollForUpdate(expectedWishes, okText){
   if(pollTimer)clearTimeout(pollTimer);
   showRefreshBar('🎄 圣诞树更新中...', 'pending');
   
   let attempts=0;
   const MAX_ATTEMPTS=10;
-  const INTERVAL=1500; // 缩短到 1.5 秒
+  const INTERVAL=1500;
   
   function poll(){
     attempts++;
     readRemote().then(remote=>{
       if(wishesEqual(remote, expectedWishes)){
-        // CDN 也确认了，切到绿黄渐变
+        // ✅ CDN 确认一致 → 用远程数据刷新本地（确保最终一致）
         remoteWishes=remote;
+        wishes=remote.map(w=>({...w})); // ← 关键修复：用远程数据覆盖
+        renderTree();renderManage();updatePickUI();
         $('refreshText').textContent='✅ 树上已同步！';
         showRefreshBar('✅ 树上已同步！', 'done');
         setTimeout(()=>{hideRefreshBar();},1200);
         pollTimer=null;
       } else if(attempts >= MAX_ATTEMPTS){
-        // 超时但本地已经显示了，只提示同步状态
         $('refreshText').textContent='✅ 后台已保存（可进行修改）';
         showRefreshBar('✅ 后台已保存（可进行修改）', 'done');
         setTimeout(()=>{hideRefreshBar();},1200);
@@ -276,7 +300,6 @@ function startPollForUpdate(expectedWishes, okText){
   pollTimer=setTimeout(poll, 1000);
 }
 
-// 乐观更新提交：写入成功后立刻用本地数据渲染树
 async function commitOptimistic(mutate,okText){
   if(!canWrite())return false;
   let base=[];
@@ -290,11 +313,11 @@ async function commitOptimistic(mutate,okText){
     const body={files:{}};body.files[FILE]={content:JSON.stringify(toWrite,null,2)};
     const r=await fetch(API,{method:'PATCH',headers:{Authorization:'token '+clean(token),Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!r.ok){let d='';try{d=await r.text()}catch{}throw new Error(d||('写入失败 HTTP '+r.status))}
-    // ✅ PATCH 成功 → 立刻用本地数据渲染（用户秒看到更新）
+    // ✅ PATCH 成功 → 立刻用本地数据渲染
     wishes=expectedWishes.map(w=>({...w}));
     renderTree();renderManage();updatePickUI();
     notify(okText||'已保存','ok');
-    // 后台静默轮询校验 CDN
+    // 后台静默轮询校验 CDN（成功后也会用远程数据再刷一次确保一致）
     startPollForUpdate(expectedWishes, okText||'已保存');
     return true;
   }catch(e){
