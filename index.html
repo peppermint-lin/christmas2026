@@ -156,7 +156,7 @@ function alertDialog(title,msgText){
 function showRefreshBar(text, state='pending'){
   const bar=$('refreshBar');
   bar.className='refresh-bar on '+(state==='done'?'done':'pending');
-  $('refreshText').textContent=text||'🎄 圣诞树更新中...';
+  $('refreshText').textContent=text||'🎄 数据库更新中...（更新结果已可查看，若需修改请等待）';
 }
 function hideRefreshBar(){setTimeout(()=>{$('refreshBar').classList.remove('on')},1200)}
 
