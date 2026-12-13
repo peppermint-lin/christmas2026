@@ -253,25 +253,26 @@ function renderTokenState() {
 function normalize(list) {
   if (!Array.isArray(list)) return [];
   return list.filter(w => w && typeof w === 'object' && w.nickname)
-    .map((w, i) => ({
+    .map((w) => ({
       nickname: String(w.nickname).slice(0, 10),
       message:  String(w.message || '').slice(0, 40),
       code:     String(w.code || ''),
-      color:    COLORS.includes(w.color) ? w.color : COLORS[i % COLORS.length],
+      color:    COLORS.includes(w.color) ? w.color : COLORS[0],
       avatar:   AVATARS.includes(w.avatar) ? w.avatar : '🎁',
-      position: Number.isInteger(w.position) ? w.position : i,
+      position: Number.isInteger(w.position) && w.position >= 0 && w.position < TOTAL ? w.position : -1,
       at:       String(w.at || '')
-    }));
+    })).filter(w => w.position >= 0);   // 越界/坏数据直接丢掉，不让它在树上占一格
 }
 
 async function loadWishes(silent) {
   try {
     const res = await fetch(RAW_URL + Date.now(), { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    wishes = normalize(await res.json());
+    const next = normalize(await res.json());
+    wishes = next;                       // 成功才替换；失败保留原有数据，绝不把树清空
     return true;
   } catch (e) {
-    if (!silent) $('statusText').innerHTML = '<span class="err">读取失败：检查 Gist 是否公开、GITHUB_USER 是否等于你的用户名</span>';
+    if (!silent) $('statusText').innerHTML = '<span class="err">读取失败（树上的球保持上次结果）：检查 Gist 是否公开、GITHUB_USER 是否等于你的用户名</span>';
     return false;
   }
 }
@@ -406,7 +407,7 @@ function renderTree() {
     const row = document.createElement('div');
     row.className = 'branch';
     for (let i = 0; i < size; i++) {
-      const w = wishes.find(x => x.position === pos);
+      const w = pos >= 0 && pos < TOTAL ? wishes.find(x => x.position === pos) : null;
       const el = document.createElement('div');
       if (w) {
         el.className = 'ball';
@@ -418,7 +419,7 @@ function renderTree() {
       } else {
         const picking = pickSlot;
         el.className = 'ball empty' + (movingFrom >= 0 ? ' target' : '') + (picking === pos ? ' pick' : '');
-        el.textContent = movingFrom >= 0 ? '放这' : (picking === pos ? '✓ 已选' : `空位 ${pos + 1}`);
+        el.textContent = movingFrom >= 0 ? '放这' : (picking === pos ? '✓ 已选' : `空位 ${no(pos)}`);
         el.onclick = () => chooseSlot(pos);
       }
       row.appendChild(el);
@@ -559,12 +560,14 @@ function chooseSlot(pos) {
   if (wishes.some(w => w.position === pos)) return toast('那儿已经有球了，选个空位');
   pickSlot = pos;
   const box = $('fSlot');
-  if (box) box.value = `第 ${pos + 1} 号位（第 ${rowOf(pos) + 1} 层）`;
+  if (box) box.value = `第 ${no(pos)} 号位（第 ${no(rowOf(pos))} 层）`;
   const hint = $('slotHint');
-  if (hint) hint.textContent = `已选第 ${pos + 1} 号位，可以挂了`;
+  if (hint) hint.textContent = `已选第 ${no(pos)} 号位，可以挂了`;
   renderTree();
 }
+function no(pos) { return Math.max(0, Math.min(TOTAL - 1, Number(pos) | 0)) + 1; }
 function rowOf(pos) {
+  pos = Math.max(0, Math.min(TOTAL - 1, pos));   // 显示层号时也兜住越界
   let acc = 0;
   for (let i = 0; i < ROWS.length; i++) { acc += ROWS[i]; if (pos < acc) return i; }
   return ROWS.length - 1;
@@ -587,7 +590,7 @@ async function dropHere(to) {
     const cur = wishes.find(x => x.nickname === nickname);
     if (cur) cur.position = to;
     renderAll();
-    toast(`挪好啦，「${nickname}」现在在第 ${to + 1} 号位 🎄`, 'ok');
+    toast(`挪好啦，「${nickname}」现在在第 ${no(to)} 号位 🎄`, 'ok');
   } else {
     await loadWishes(true); renderAll();
   }
@@ -599,7 +602,7 @@ function openEditor(pos) {
   if (!w) return toast('这颗球已经不在了，先刷新', 'err');
   $('mTitle').textContent = '✨ 修改我的球';
   $('mBody').innerHTML = `
-    <p class="tip" style="margin:0 0 6px">第 ${pos + 1} 号位　昵称也可以改</p>
+    <p class="tip" style="margin:0 0 6px">第 ${no(pos)} 号位　昵称也可以改</p>
     <input type="text" id="eNick" maxlength="10" placeholder="昵称" value="${esc(w.nickname)}">
     <input type="text" id="eMsg" maxlength="40" placeholder="祝福内容" value="${esc(w.message)}">
     <p class="tip" style="margin:10px 0 6px">换个颜色</p>
@@ -676,7 +679,7 @@ function showMyWishes(silent) {
   }
   box.innerHTML = mine.map(w => `
     <div class="mine">
-      <div><b>${w.avatar} ${esc(w.nickname)}</b>　第 ${w.position + 1} 号位<br>
+      <div><b>${w.avatar} ${esc(w.nickname)}</b>　第 ${no(w.position)} 号位<br>
       <small>${isOpen() ? esc(w.message) : '🔒 ' + esc(w.message.slice(0, 4)) + '****（零点揭晓）'}</small></div>
       <div class="acts">
         <button class="bBlue" onclick="askAuth('edit',${w.position})">改内容/昵称</button>
@@ -705,7 +708,7 @@ async function addWish() {
     $('admNick').value = nickname;
     $('admCode').value = code;
     showMyWishes(true);
-    return toast(`「${nickname}」已经在第 ${exist.position + 1} 号位了，验证后就能改内容、换位置或撤下`, 'err');
+    return toast(`「${nickname}」已经在第 ${no(exist.position)} 号位了，验证后就能改内容、换位置或撤下`, 'err');
   }
 
   const pos = pickSlot;
@@ -718,8 +721,10 @@ async function addWish() {
   const saved = await saveWishes({ type: 'add', nickname, position: pos });
   if (!saved) { wishes = wishes.filter(w => w.nickname !== nickname); await loadWishes(true); renderAll(); return; }
   $('fNick').value = ''; $('fMsg').value = ''; $('fCode').value = '';
+  pickSlot = -1;
+  const fs = $('fSlot'); if (fs) { fs.value = ''; fs.placeholder = '未选择'; }
   renderAll();
-  toast(isOpen() ? `挂好啦，在第 ${pos + 1} 号位亮着 ✨` : `挂好啦！第 ${pos + 1} 号位，零点一起看你写的 🎁`, 'ok');
+  toast(isOpen() ? `挂好啦，在第 ${no(pos)} 号位亮着 ✨` : `挂好啦！第 ${no(pos)} 号位，零点一起看你写的 🎁`, 'ok');
 }
 
 /* ========== 总渲染 ========== */
@@ -748,5 +753,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
   if (wait > 0 && wait < 3600000) setTimeout(() => location.reload(), wait + 800);
 })();
 </script>
+<script>/* build 20261213b */</script>
 </body>
 </html>
