@@ -16,9 +16,9 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}button{border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:700;color:#fff;background:#2b78e4;transition:.2s}button:hover{filter:brightness(1.12)}button:disabled{opacity:.5;cursor:not-allowed}.btn-red{background:var(--red)}.btn-green{background:var(--green)}.btn-gray{background:#526274}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .msg{margin:10px 0 0;padding:10px;border-radius:10px;background:rgba(255,212,59,.14);color:#ffe89b;font-size:13px}.msg.err{background:rgba(224,49,49,.18);color:#ffc9c9}.msg.ok{background:rgba(55,178,77,.18);color:#c7f3ce}
 .tree{display:flex;flex-direction:column;align-items:center;padding:10px 0 6px;position:relative}.layer{display:flex;gap:10px;justify-content:center;margin:6px 0;position:relative}.ball{width:64px;height:64px;border-radius:50%;border:2px dashed rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#dce8f4;display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;font-size:11px;cursor:pointer;position:relative;transition:.15s}.ball:hover{transform:scale(1.06)}.ball.filled{border-style:solid}.ball.selected{border-color:#ffd43b;box-shadow:0 0 0 3px rgba(255,212,59,.25),0 0 20px rgba(255,212,59,.35)}.ball.moving{cursor:crosshair}.ball .num{font-size:10px;color:#a9c7e8}.ball .ava{font-size:22px;line-height:1}.ball .nm{font-size:10px;max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* ★ 礼物盒 — 跟树干同一行 */
-.gift-row{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin-top:2px}
-.gift-box{width:58px;height:58px;border-radius:10px;border:2px dashed rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#dce8f4;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;cursor:pointer;position:relative;transition:.15s;overflow:visible}
+/* ★ 礼物盒 — 树底下两侧，不挡树干和球层 */
+.gift-row{display:flex;align-items:flex-end;justify-content:center;gap:100px;margin-top:6px;padding-top:10px;position:relative}
+.gift-box{width:58px;height:58px;border-radius:10px;border:2px dashed rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#dce8f4;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;cursor:pointer;position:relative;transition:.15s;overflow:visible;z-index:1}
 .gift-box:hover{transform:scale(1.06)}
 .gift-box.filled{border-style:solid}
 .gift-box.selected{border-color:#ffd43b;box-shadow:0 0 0 3px rgba(255,212,59,.25),0 0 20px rgba(255,212,59,.35)}
@@ -33,6 +33,8 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 .gift-box .num{font-size:9px;color:#a9c7e8;position:relative;z-index:1}
 .gift-box .ava{font-size:18px;line-height:1;position:relative;z-index:1}
 .gift-box .nm{font-size:9px;max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative;z-index:1}
+/* ★ 树干绝对定位居中在礼物行中间、底对齐，压在礼物之上，不被挡 */
+.gift-row .trunk{position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:2}
 .tree-deco{position:absolute;font-size:20px;pointer-events:none;animation:swing 3s ease-in-out infinite;transform-origin:top center}
 @keyframes swing{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
 .tree-deco.bell1{top:55px;left:calc(50% - 145px);animation-delay:0s}
@@ -48,7 +50,7 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 .tree-deco.sparkle2{top:200px;left:calc(50% + 60px);font-size:14px;animation:none}
 .star{font-size:42px;color:gold;text-shadow:0 0 18px gold;animation:twinkle 1.5s ease-in-out infinite alternate}
 @keyframes twinkle{from{opacity:.7;transform:scale(1)}to{opacity:1;transform:scale(1.15)}}
-.trunk{width:34px;height:45px;background:linear-gradient(#8b5a2b,#5c35117);border-radius:6px 6px 0 0}.pot{width:76px;height:18px;background:#6b3d20;border-radius:3px 3px 12px 12px}
+.trunk{width:34px;height:45px;background:linear-gradient(#8b5a2b,#5c3517);border-radius:6px 6px 0 0}.pot{width:76px;height:18px;background:#6b3d20;border-radius:3px 3px 12px 12px}
 .palette{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chip{width:38px;height:38px;padding:0;display:grid;place-items:center;border-radius:10px;font-size:20px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff}.chip .sw{width:18px;height:18px;margin:0}.chip.on{border-color:#ffd43b;box-shadow:0 0 0 2px rgba(255,212,59,.35)}
 .legend{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#a9c7e8}.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:3px}
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.68);display:none;place-items:center;padding:18px;z-index:20}.mask.on{display:grid}.dialog{width:min(440px,100%);background:#10243b;border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:22px}.dialog h3{margin:0 0 10px;color:#ffd43b}.dialog p{margin:8px 0;line-height:1.6}.dialog .quote{background:rgba(255,255,255,.1);padding:12px;border-radius:10px;white-space:pre-wrap}
@@ -145,7 +147,7 @@ input,select,textarea,button{font:inherit}input,select,textarea{width:100%;paddi
 <div class="busy" id="busy"><div class="spin"></div></div>
 
 <script>
-/* build 20261214x-bow-outside-box */
+/* build 20261214y-trunk-back */
 const GIST_ID='e795d1cd02bb6e7037eb69a650ac8aa2';
 const GITHUB_USER='peppermint-lin';
 const FILE='wishes.json';
@@ -260,7 +262,7 @@ function renderTree(){
   t.appendChild(el('div','tree-deco sparkle2','🎀'));
   let p=0;
   LAYERS.forEach((n,li)=>{
-    // ★ 最后一层：两个礼物盒跟树干同一行（[礼物] [树干] [礼物]）
+    // ★ 最后一层：两个礼物盒 + 中间树干（树干绝对定位，礼物左右不穿插）
     if(li===LAYERS.length-1){
       const row=el('div','gift-row');
       for(let j=0;j<n;j++,p++){
@@ -272,7 +274,7 @@ function renderTree(){
         else b.appendChild(el('span','nm','空位'));
         row.appendChild(b);
       }
-      row.insertBefore(el('div','trunk'),row.children[1]); // 树干插在两礼物中间
+      row.appendChild(el('div','trunk')); // 树干进 DOM，CSS 绝对定位居中
       t.appendChild(row);
       t.appendChild(el('div','pot'));
       return;
